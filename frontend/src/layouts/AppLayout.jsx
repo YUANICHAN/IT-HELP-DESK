@@ -28,7 +28,7 @@ export default function AppLayout() {
         onClose={() => setIsMobileSidebarOpen(false)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen lg:ml-64">
         <Topbar
           user={auth.user}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}

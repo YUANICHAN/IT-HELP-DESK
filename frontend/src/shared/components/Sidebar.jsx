@@ -31,8 +31,9 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
       <aside
         aria-label="Primary Navigation"
         className={[
-          'fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#151F2E] text-white flex flex-col border-r border-[#233044]',
+          'fixed inset-y-0 left-0 z-40 h-dvh w-64 bg-[#151F2E] text-white flex flex-col border-r border-[#233044]',
           'transform transition-transform duration-200 ease-in-out shrink-0 select-none',
+          'lg:fixed lg:top-0 lg:h-screen',
           isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         ].join(' ')}
       >
@@ -67,7 +68,7 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
         </div>
 
         {/* Navigation Groups */}
-        <nav className="flex-1 overflow-y-auto py-3 px-2.5 space-y-5">
+        <nav className="min-h-0 flex-1 overflow-y-auto py-3 px-2.5 space-y-5">
           {NAV_GROUPS.map((group) => {
             const visibleItems = group.items.filter((item) =>
               item.roles.includes(normalizedRole)

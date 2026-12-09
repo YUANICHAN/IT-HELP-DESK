@@ -15,6 +15,8 @@ import { getRoleBasePath } from '../shared/config/navigation.js'
 import Spinner from '../shared/components/Spinner.jsx'
 import { routeMeta } from './routeMeta.js'
 
+import AdminOverviewPage from '../pages/admin/AdminOverviewPage.jsx'
+
 const ComponentPreviewPage = import.meta.env.DEV
   ? lazy(() => import('../dev/ComponentPreviewPage.jsx'))
   : null
@@ -83,8 +85,9 @@ export function AppRoutes() {
               {/* Administrator Routes (/admin/...) */}
               <Route path="/admin">
                 <Route index element={<Navigate to="overview" replace />} />
-                <Route path="overview" element={<FoundationPage />} />
+                <Route path="overview" element={<AdminOverviewPage />} />
                 <Route path="settings" element={<SecurityPage />} />
+                
                 {/* Add your pages/admin/* components here as you build them: */}
                 {/* <Route path="overview" element={<AdminDashboardPage />} /> */}
                 {/* <Route path="tickets" element={<AllTicketsPage />} /> */}
