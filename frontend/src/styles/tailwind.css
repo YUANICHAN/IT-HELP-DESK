@@ -66,6 +66,7 @@
 
   a {
     @apply text-primary-hover underline decoration-[0.08em] underline-offset-[0.16em] hover:text-primary;
+    text-decoration: none;
   }
 
   h1,

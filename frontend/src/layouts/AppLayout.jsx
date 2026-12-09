@@ -1,0 +1,44 @@
+import { useState } from 'react'
+import { Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../features/auth/useAuth.js'
+import Sidebar from '../shared/components/Sidebar.jsx'
+import Topbar from '../shared/components/Topbar.jsx'
+
+export default function AppLayout() {
+  const auth = useAuth()
+  const navigate = useNavigate()
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+
+  async function handleSignOut() {
+    if (auth.logout) {
+      await auth.logout()
+    } else if (auth.signOut) {
+      await auth.signOut()
+    } else if (auth.clearSession) {
+      await auth.clearSession()
+    }
+    navigate('/sign-in', { replace: true })
+  }
+
+  return (
+    <div className="min-h-screen flex overflow-x-hidden bg-[#F6F8FB] text-[#172033]">
+      <Sidebar
+        role={auth.user?.role}
+        isOpen={isMobileSidebarOpen}
+        onClose={() => setIsMobileSidebarOpen(false)}
+      />
+
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <Topbar
+          user={auth.user}
+          onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          onSignOut={handleSignOut}
+        />
+
+        <main className="flex-1 p-4 lg:p-6 max-w-[1480px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  )
+}
