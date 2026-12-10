@@ -1,6 +1,6 @@
 # Step 8: Service request approvals
 
-The backend now supports one named supervisor per approval round. This guide
+The backend now supports one named technician per approval round. This guide
 supplements [Steps 6 and 7](OPERATIONS.md); approval-required creation and
 cancellation are no longer blocked as an unavailable module. `plan.md` contains
 the proposed module tree, so the detailed approval rules in the implementation
@@ -10,10 +10,10 @@ request supply the behavior for this stage.
 
 | Endpoint | Access and behavior |
 | --- | --- |
-| `GET /api/v1/approvals` | Current named eligible supervisor; defaults to actionable `PENDING` rounds. Other users receive an empty inbox. |
+| `GET /api/v1/approvals` | Current named eligible technician; defaults to actionable `PENDING` rounds. Other users receive an empty inbox. |
 | `POST /api/v1/approvals/:approvalId/decision` | Current named eligible approver; accepts `decision`, `expectedVersion`, optional bounded `decisionNote`. Rejection requires a note. |
-| `POST /api/v1/tickets/:ticketId/approval-reroutes` | Current `ticket_triage` supervisor covering the original department; requires `approverId`, `expectedVersion`, and `reason`. |
-| `GET /api/v1/tickets/:ticketId/approvals` | Requester and current triage see rounds; eligible named supervisors see their own historical rounds. Support or administrator status alone grants no history access. |
+| `POST /api/v1/tickets/:ticketId/approval-reroutes` | Current technician with `ticket_triage` covering the original department; requires `approverId`, `expectedVersion`, and `reason`. |
+| `GET /api/v1/tickets/:ticketId/approvals` | Requester and current triage see rounds; eligible named technicians see their own historical rounds. Support or administrator status alone grants no history access. |
 | `POST /api/v1/tickets` | Existing submission contract and idempotency; service catalog controls the frozen approval requirement. |
 
 `GET /approvals` supports `status=PENDING|APPROVED|REJECTED|SUPERSEDED`, ISO
@@ -38,19 +38,19 @@ environment variables. See `.env.example` for existing settings.
 
 Configure these database records using your controlled provisioning process:
 
-- `Department.designatedApprover`: the primary supervisor. The existing model
+- `Department.designatedApprover`: the primary technician approver. The existing model
   requires this user to belong to that department and organization.
 - `Organization.backupApprover`: explicitly configured backup user ID, nullable;
   it must belong to the organization. It may belong to another department, but
   must hold a qualifying scope covering the requesting department.
-- Both candidates must currently be active `SUPERVISOR` accounts with active
+- Both candidates must currently be active `TECHNICIAN` accounts with active
   `department_supervise` or `ticket_triage` scope covering the original requester
   department, and cannot be the requester. Organization-wide grants also qualify.
 - An active `REQUEST` service item with `requiresApproval: true`, an active SLA
   policy and business calendar. Incidents cannot require approval.
 
 Missing, inactive, self, foreign or out-of-scope primaries cause selection of the
-configured eligible backup. There is no arbitrary supervisor fallback. If neither
+configured eligible backup. There is no arbitrary approver fallback. If neither
 qualifies, submission returns **409 `APPROVER_CONFIGURATION_REQUIRED`** and writes
 no ticket, counter increment, approval, cycle, history, audit or outbox record.
 After fixing configuration, retry the original submission body and key.

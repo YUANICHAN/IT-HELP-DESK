@@ -42,7 +42,7 @@ try {
       ordered: true
     });
     const users = {};
-    for (const [name, role] of [["admin", "ADMINISTRATOR"], ["employee", "EMPLOYEE"], ["other", "EMPLOYEE"], ["technician", "TECHNICIAN"], ["primary", "SUPERVISOR"], ["backup", "SUPERVISOR"], ["triage", "SUPERVISOR"]]) {
+    for (const [name, role] of [["admin", "ADMINISTRATOR"], ["employee", "EMPLOYEE"], ["other", "EMPLOYEE"], ["technician", "TECHNICIAN"], ["primary", "TECHNICIAN"], ["backup", "TECHNICIAN"], ["triage", "TECHNICIAN"]]) {
       [users[name]] = await User.create([{
         organization: org._id,
         department: name === "other" ? unconfigured._id : department._id,

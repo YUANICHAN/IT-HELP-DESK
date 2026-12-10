@@ -13,7 +13,7 @@ export function approvalConflict() {
   throw new AppError(409, "APPROVAL_CONFLICT", "The approval or ticket changed. Refresh it and retry.");
 }
 export function hasApprovalScope(auth, ticket) {
-  return auth.user.role === "SUPERVISOR" && same(auth.user.organizationId, ticket.organization) && ["department_supervise", "ticket_triage"].some(capability => hasDepartmentCapability(auth, capability, ticket.requesterDepartment));
+  return auth.user.role === "TECHNICIAN" && same(auth.user.organizationId, ticket.organization) && ["department_supervise", "ticket_triage"].some(capability => hasDepartmentCapability(auth, capability, ticket.requesterDepartment));
 }
 export function isNamedApprover(auth, ticket, approval) {
   return hasApprovalScope(auth, ticket) && same(auth.user.id, approval.approver) && !same(auth.user.id, ticket.requester);
@@ -23,7 +23,7 @@ export async function eligibleApprover(ticket, userId, session = null) {
   const user = await User.exists({
     _id: userId,
     organization: ticket.organization,
-    role: "SUPERVISOR",
+    role: "TECHNICIAN",
     accountStatus: "ACTIVE"
   }).session(session);
   return Boolean(user && (await AccessGrant.exists({

@@ -90,6 +90,7 @@ const sessionSchema = new Schema(
         "USER_REVOKED",
         "PASSWORD_CHANGED",
         "ACCOUNT_DISABLED",
+        "UNSUPPORTED_ROLE",
         "SESSION_VERSION_CHANGED",
         "EXPIRED",
       ],

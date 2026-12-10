@@ -56,7 +56,7 @@ test("Step 9 SLA lifecycle on an isolated replica set", async (context) => {
         await fixture.request(`/tickets/${ticket.id}/service-level`, { actor: "supervisor" }),
         200,
       ).serviceLevel;
-      assert.equal(supervisorView.viewer, "SUPERVISOR_PUBLIC");
+      assert.equal(supervisorView.viewer, "DEPARTMENT_PUBLIC");
       assert.equal(Object.hasOwn(supervisorView, "pauses"), false);
 
       await evaluateSlaCycle(cycle._id, new Date("2026-10-19T00:30:00.000Z"));

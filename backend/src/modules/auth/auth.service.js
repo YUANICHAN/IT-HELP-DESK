@@ -7,7 +7,7 @@ import {
   validateNewPassword,
   verifyPassword,
 } from "../users/password.service.js";
-import { User } from "../users/user.model.js";
+import { USER_ROLES, User } from "../users/user.model.js";
 import { AppError } from "../../shared/errors/app-error.js";
 import { runRequiredTransaction } from "../../shared/database/transaction.js";
 import { recordAuthenticationEvent } from "./audit.service.js";
@@ -146,7 +146,9 @@ export async function login({ email, password, metadata }) {
   );
   const matchingActiveUsers = candidates.filter(
     (candidate, index) =>
-      comparisons[index] && candidate.accountStatus === "ACTIVE",
+      comparisons[index] &&
+      candidate.accountStatus === "ACTIVE" &&
+      USER_ROLES.includes(candidate.role),
   );
 
   if (matchingActiveUsers.length !== 1) {

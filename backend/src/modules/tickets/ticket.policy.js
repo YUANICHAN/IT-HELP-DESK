@@ -126,13 +126,13 @@ export function viewerKind(authentication, ticket) {
 
   const departmentId = ticket.requesterDepartment?._id || ticket.requesterDepartment;
   if (hasDepartmentCapability(authentication, "department_supervise", departmentId)) {
-    return "SUPERVISOR_PUBLIC";
+    return "DEPARTMENT_PUBLIC";
   }
   throw new AppError(404, "TICKET_NOT_FOUND", "Ticket was not found.");
 }
 
 export function canTriage(authentication, ticket) {
-  return authentication.user.role === "SUPERVISOR" && hasDepartmentCapability(authentication, "ticket_triage", ticket.requesterDepartment?._id || ticket.requesterDepartment);
+  return authentication.user.role === "TECHNICIAN" && hasDepartmentCapability(authentication, "ticket_triage", ticket.requesterDepartment?._id || ticket.requesterDepartment);
 }
 
 export function canViewInternal(authentication, ticket) {

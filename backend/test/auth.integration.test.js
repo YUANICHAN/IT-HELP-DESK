@@ -4,6 +4,7 @@ import test from "node:test";
 import mongoose from "mongoose";
 import app from "../src/app.js";
 import { resetAllLoginRateLimits } from "../src/middleware/rateLimit.js";
+import { sessionConfig } from "../src/config/session.js";
 import { AccessGrant } from "../src/modules/access/accessGrant.model.js";
 import { AuthenticationAudit } from "../src/modules/auth/authenticationAudit.model.js";
 import { Session } from "../src/modules/auth/session.model.js";
@@ -127,7 +128,7 @@ test("authentication HTTP integration", async (context) => {
       employeeNumber: "AUTH-001",
       phone: "+63 900 111 1111",
       passwordHash,
-      role: "SUPERVISOR",
+      role: "TECHNICIAN",
       accountStatus: "ACTIVE",
       mustChangePassword: false,
     });
@@ -162,6 +163,20 @@ test("authentication HTTP integration", async (context) => {
       mustChangePassword: true,
     });
 
+    const legacyUser = await User.collection.insertOne({
+      organization: organization._id,
+      department: department._id,
+      displayName: "Legacy Role User",
+      email: "legacy-role@auth-test.example",
+      passwordHash,
+      role: "SUPERVISOR",
+      accountStatus: "ACTIVE",
+      sessionVersion: 0,
+      mustChangePassword: false,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
     await AccessGrant.create({
       organization: organization._id,
       user: alice._id,
@@ -185,7 +200,7 @@ test("authentication HTTP integration", async (context) => {
       assert.doesNotMatch(authenticated.setCookie, /Domain=/u);
       assert.ok(authenticated.cookie);
       assert.ok(authenticated.csrfToken);
-      assert.equal(authenticated.body.data.user.role, "SUPERVISOR");
+      assert.equal(authenticated.body.data.user.role, "TECHNICIAN");
       assert.equal(authenticated.body.data.organization.id, organization.id);
       assert.equal(authenticated.body.data.department.id, department.id);
       assert.equal(
@@ -205,6 +220,40 @@ test("authentication HTTP integration", async (context) => {
       assert.equal(current.body.data.user.email, "alice@auth-test.example");
       assert.equal(current.body.data.csrfToken, authenticated.csrfToken);
       assert.equal(current.headers.get("cache-control"), "no-store");
+    });
+
+    await context.test("legacy roles cannot authenticate before migration", async () => {
+      resetAllLoginRateLimits();
+      const legacy = await login("legacy-role@auth-test.example");
+
+      assert.equal(legacy.status, 401);
+      assert.equal(legacy.body.error.code, "INVALID_CREDENTIALS");
+
+      const legacyToken = "A".repeat(43);
+      const now = new Date();
+      await Session.create({
+        organization: organization._id,
+        user: legacyUser.insertedId,
+        tokenDigest: digestSessionToken(legacyToken),
+        sessionVersion: 0,
+        client: {
+          browser: "Test browser",
+          operatingSystem: "Test OS",
+          deviceType: "desktop",
+        },
+        lastSeenAt: now,
+        idleExpiresAt: new Date(now.getTime() + 60_000),
+        absoluteExpiresAt: new Date(now.getTime() + 60_000),
+      });
+
+      const legacySession = await request("/api/v1/auth/me", {
+        cookie: `${sessionConfig.cookie.name}=${legacyToken}`,
+      });
+      assert.equal(legacySession.status, 401);
+      const revokedSession = await Session.findOne({
+        tokenDigest: digestSessionToken(legacyToken),
+      }).select("+tokenDigest");
+      assert.equal(revokedSession.revocationReason, "UNSUPPORTED_ROLE");
     });
 
     await context.test(

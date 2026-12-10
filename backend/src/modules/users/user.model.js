@@ -11,7 +11,6 @@ const { Schema } = mongoose;
 export const USER_ROLES = Object.freeze([
   "EMPLOYEE",
   "TECHNICIAN",
-  "SUPERVISOR",
   "ADMINISTRATOR",
 ]);
 

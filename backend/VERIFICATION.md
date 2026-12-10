@@ -211,7 +211,7 @@ Verified behaviors include:
 - Triage authorization, category validation, priority matrix/override reasons,
   descriptive PATCH restrictions, and preserved original department/snapshots.
 - Public versus internal comments/events/worklogs, staff requester boundaries,
-  department supervisor public views, and first-human-response rules.
+  department-scoped public views, and first-human-response rules.
 - Reassignment/unassignment, requester/vendor waits, manual resume, public
   requester replies, immediate support-grant revocation, and pause completion.
 - Cancellation/start races, preserved completed worklogs, terminal-state guards,

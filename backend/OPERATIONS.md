@@ -21,7 +21,7 @@ snapshotted `service.configuration.categories`; the fallback is `HARDWARE`,
 `SOFTWARE`, `NETWORK`, `ACCESS`, `OTHER`.
 
 Requesters may change only title/description on NEW or OPEN work that has never
-started. Scoped triage supervisors may change those fields on active tickets
+started. Technicians with scoped triage access may change those fields on active tickets
 with a reason. Operator reasons, triage/assignment changes, cancellation reasons,
 and confirmation evidence are staff history. Public next steps are public
 comments. Public detail still shows current status and assignment.
@@ -52,9 +52,16 @@ Use Node.js 24 and MongoDB with transactions enabled. From `backend`:
 ```powershell
 npm ci
 # Configure backend/.env, including an actual replica-set URI and CSRF secret.
+npm run migrate:supervisor-roles
 npm run db:indexes
 npm start
 ```
+
+Before deploying this role change, back up the target database and run
+`npm run migrate:supervisor-roles`. It converts legacy `SUPERVISOR` accounts to
+`TECHNICIAN`, preserves their explicit capability grants, and increments their
+session versions to require sign-in again. Until migrated, legacy-role accounts
+cannot sign in. The migration is safe to rerun.
 
 `db:indexes` creates every registered collection/index without dropping indexes.
 It also backfills old public event visibility, attachment counters, SLA cycle

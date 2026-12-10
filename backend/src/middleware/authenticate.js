@@ -12,7 +12,7 @@ import {
 } from "../modules/auth/session.service.js";
 import { Department } from "../modules/organization/department.model.js";
 import { Organization } from "../modules/organization/organization.model.js";
-import { User } from "../modules/users/user.model.js";
+import { USER_ROLES, User } from "../modules/users/user.model.js";
 import { AppError, asyncHandler } from "../shared/errors/app-error.js";
 
 function authenticationRequired() {
@@ -92,6 +92,10 @@ export const authenticate = asyncHandler(async (req, res, next) => {
 
   if (!user || user.accountStatus !== "ACTIVE") {
     return rejectSession(req, res, session, "ACCOUNT_DISABLED");
+  }
+
+  if (!USER_ROLES.includes(user.role)) {
+    return rejectSession(req, res, session, "UNSUPPORTED_ROLE");
   }
 
   if (user.sessionVersion !== session.sessionVersion) {

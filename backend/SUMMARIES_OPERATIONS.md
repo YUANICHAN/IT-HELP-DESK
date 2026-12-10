@@ -32,7 +32,7 @@ the exact period and filter, units, and only applicable sections:
   equipment, and safe public updates.
 - Technicians also receive `technician`: current-scope assigned work, eligible
   unassigned work, own completed work, and SLA indicators.
-- Supervisors receive `departmentSupervision` and/or `triage` only when the
+- Technicians receive `departmentSupervision` and/or `triage` only when the
   corresponding live grant exists. Overlapping grants do not duplicate counts.
 - Administrators receive `administration`: account/configuration warnings and
   operational health. They do not receive implicit ticket or asset totals.

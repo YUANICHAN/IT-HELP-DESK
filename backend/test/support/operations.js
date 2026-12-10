@@ -68,7 +68,7 @@ export async function operationsFixture(label) {
   });
   const hash = await hashPassword("Synthetic-Test-Password-67!");
   const users = {};
-  for (const [name, role, department, organization] of [["employee", "EMPLOYEE", dept, org], ["peer", "EMPLOYEE", dept, org], ["other", "EMPLOYEE", otherDept, org], ["tech", "TECHNICIAN", dept, org], ["tech2", "TECHNICIAN", dept, org], ["triage", "SUPERVISOR", dept, org], ["supervisor", "SUPERVISOR", dept, org], ["admin", "ADMINISTRATOR", dept, org], ["foreign", "EMPLOYEE", foreignDept, foreignOrg]]) {
+  for (const [name, role, department, organization] of [["employee", "EMPLOYEE", dept, org], ["peer", "EMPLOYEE", dept, org], ["other", "EMPLOYEE", otherDept, org], ["tech", "TECHNICIAN", dept, org], ["tech2", "TECHNICIAN", dept, org], ["triage", "TECHNICIAN", dept, org], ["supervisor", "TECHNICIAN", dept, org], ["admin", "ADMINISTRATOR", dept, org], ["foreign", "EMPLOYEE", foreignDept, foreignOrg]]) {
     users[name] = await User.create({
       organization: organization._id,
       department: department._id,

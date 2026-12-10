@@ -35,7 +35,7 @@ const userSchema = z
     id: z.string().min(1),
     displayName: z.string(),
     email: z.string(),
-    role: z.enum(['EMPLOYEE', 'TECHNICIAN', 'SUPERVISOR', 'ADMINISTRATOR']),
+    role: z.enum(['EMPLOYEE', 'TECHNICIAN', 'ADMINISTRATOR']),
     accountStatus: z.enum(['INVITED', 'ACTIVE', 'DISABLED']),
     mustChangePassword: z.boolean(),
   })

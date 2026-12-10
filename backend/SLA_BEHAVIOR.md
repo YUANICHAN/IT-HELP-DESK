@@ -53,7 +53,7 @@ service does not invent targets, windows, revisions, or holidays.
 
 The response clock begins at cycle submission/reopening and never pauses.
 Only a public human response by a currently authorized assigned technician or
-triage supervisor completes it. Requester replies, internal notes, approval
+triage technician completes it. Requester replies, internal notes, approval
 events, assignment, and automated activity do not count. A public resolution
 summary counts when no earlier qualifying response exists.
 
@@ -128,7 +128,7 @@ Invoke-RestMethod -Method Get -Uri "$Base/tickets/$TicketId/service-level" `
   -WebSession $Session
 ```
 
-Requesters and department supervisors receive aggregate public metrics and only
+Requesters and users with department-supervision scope receive aggregate public metrics and only
 whether the current cycle is paused. Current authorized support/triage staff
 also receive cycle history, pause reasons/actors, priority changes, and breach
 history. Inaccessible tickets return 404. Administrator role alone adds no

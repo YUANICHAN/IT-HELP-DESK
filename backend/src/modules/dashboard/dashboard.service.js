@@ -249,7 +249,7 @@ async function workload(ticketFilter) {
   }));
 }
 
-async function supervisorSections(auth, departmentId, filters, asOf) {
+async function capabilitySections(auth, departmentId, filters, asOf) {
   const result = {};
   const supervision = withDepartment(
     buildCapabilityTicketFilter(auth, "department_supervise"),
@@ -342,9 +342,7 @@ export async function dashboard(authentication, filters, asOf) {
     sections.personal = await personalSection(auth, departmentId, filters);
     if (auth.user.role === "TECHNICIAN") {
       sections.technician = await technicianSection(auth, departmentId, filters, asOf);
-    }
-    if (auth.user.role === "SUPERVISOR") {
-      Object.assign(sections, await supervisorSections(auth, departmentId, filters, asOf));
+      Object.assign(sections, await capabilitySections(auth, departmentId, filters, asOf));
     }
   }
   return {

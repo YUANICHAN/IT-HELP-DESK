@@ -276,7 +276,7 @@ Render only returned dashboard sections. Approved compositions:
 
 - Personal: active tickets, waiting for my reply, awaiting confirmation, recent resolutions, assigned equipment, recent public updates.
 - Technician: assigned active, eligible unassigned, resolved by me in period, assigned work, response/resolution SLA attention.
-- Supervisor supervision: backlog, approvals assigned to me, aging over seven calendar days, recurring equipment issues.
+- Department-supervision scope: backlog, approvals assigned to me, aging over seven calendar days, recurring equipment issues.
 - Triage: backlog, due work, breached work, workload distribution, response/resolution summaries, target attainment.
 - Administrator: operational health summary, account-status counts, and configuration issue counts.
 

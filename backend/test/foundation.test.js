@@ -114,7 +114,7 @@ async function testModelInvariants() {
         department: department._id,
         displayName: "Invalid Role",
         email: "invalid-role@example.com",
-        role: "OWNER",
+        role: "SUPERVISOR",
       }),
       /Role is not supported/u,
     );
@@ -157,7 +157,7 @@ async function testModelInvariants() {
       displayName: "Test Supervisor",
       email: "supervisor@example.com",
       passwordHash,
-      role: "SUPERVISOR",
+      role: "TECHNICIAN",
       accountStatus: "ACTIVE",
     });
     const otherAdministrator = await User.create({

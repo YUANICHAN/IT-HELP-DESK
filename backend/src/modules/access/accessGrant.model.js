@@ -22,15 +22,15 @@ export const CAPABILITY_RULES = Object.freeze({
     departmentRequired: true,
   },
   department_supervise: {
-    roles: ["SUPERVISOR"],
+    roles: ["TECHNICIAN"],
     departmentRequired: true,
   },
   ticket_triage: {
-    roles: ["SUPERVISOR"],
+    roles: ["TECHNICIAN"],
     departmentRequired: false,
   },
   asset_manage: {
-    roles: ["TECHNICIAN", "SUPERVISOR"],
+    roles: ["TECHNICIAN"],
     departmentRequired: false,
   },
 });

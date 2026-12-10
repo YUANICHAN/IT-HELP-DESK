@@ -46,7 +46,7 @@ try {
       session
     });
     const users = {};
-    for (const [name, role] of [["admin", "ADMINISTRATOR"], ["employee", "EMPLOYEE"], ["technician", "TECHNICIAN"], ["supervisor", "SUPERVISOR"]]) {
+    for (const [name, role] of [["admin", "ADMINISTRATOR"], ["employee", "EMPLOYEE"], ["technician", "TECHNICIAN"], ["supervisor", "TECHNICIAN"]]) {
       [users[name]] = await User.create([{
         organization: org._id,
         department: department._id,

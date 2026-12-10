@@ -34,7 +34,7 @@ export async function listApprovals(authentication, filters) {
   const auth = await currentAccess(authentication);
   const org = new mongoose.Types.ObjectId(auth.user.organizationId),
     user = new mongoose.Types.ObjectId(auth.user.id);
-  const grants = auth.user.role === "SUPERVISOR" ? auth.permissions.filter(g => ["department_supervise", "ticket_triage"].includes(g.capability)) : [];
+  const grants = auth.user.role === "TECHNICIAN" ? auth.permissions.filter(g => ["department_supervise", "ticket_triage"].includes(g.capability)) : [];
   const departments = grants.filter(g => g.scope.type === "DEPARTMENT").map(g => new mongoose.Types.ObjectId(g.scope.departmentId));
   const organizationWide = grants.some(g => g.scope.type === "ORGANIZATION");
   const scope = organizationWide ? {} : {
@@ -249,7 +249,7 @@ export async function rerouteApproval({
       // Check the version before replacement validation: a retried concurrent reroute
       // may already have selected this approver and must recover its idempotency result.
       if (ticket.version !== input.expectedVersion) throw new AppError(409, "STALE_TICKET_VERSION", "The ticket changed. Refresh it and retry.");
-      if (!(await eligibleApprover(ticket, input.approverId, session))) throw new AppError(422, "APPROVER_UNAVAILABLE", "Replacement must be an eligible supervisor other than the requester.");
+      if (!(await eligibleApprover(ticket, input.approverId, session))) throw new AppError(422, "APPROVER_UNAVAILABLE", "Replacement must be an eligible technician other than the requester.");
       const old = await Approval.findOne({
         organization: ticket.organization,
         ticket: ticket._id,

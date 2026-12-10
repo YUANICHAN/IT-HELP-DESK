@@ -66,8 +66,8 @@ const SEED_USERS = Object.freeze([
   },
   {
     email: "supervisor@deskflow.local",
-    displayName: "IT Supervisor",
-    role: "SUPERVISOR",
+    displayName: "IT Triage Lead",
+    role: "TECHNICIAN",
     departmentCode: "IT",
     employeeNumber: "EMP-0002",
     phone: "+63-900-000-0002",
@@ -79,8 +79,8 @@ const SEED_USERS = Object.freeze([
   },
   {
     email: "ops.supervisor@deskflow.local",
-    displayName: "Operations Supervisor",
-    role: "SUPERVISOR",
+    displayName: "Operations Approver",
+    role: "TECHNICIAN",
     departmentCode: "OPS",
     employeeNumber: "EMP-0003",
     phone: "+63-900-000-0003",
@@ -471,23 +471,23 @@ export async function seedUsers({ password, resetPasswords = false } = {}) {
     }
   }
 
-  const itSupervisor = usersByEmail.get("supervisor@deskflow.local");
-  const opsSupervisor = usersByEmail.get("ops.supervisor@deskflow.local");
+  const itApprover = usersByEmail.get("supervisor@deskflow.local");
+  const opsApprover = usersByEmail.get("ops.supervisor@deskflow.local");
 
   const itDepartment = departmentsByCode.get("IT");
-  if (!itDepartment.designatedApprover && itSupervisor) {
-    itDepartment.designatedApprover = itSupervisor._id;
+  if (!itDepartment.designatedApprover && itApprover) {
+    itDepartment.designatedApprover = itApprover._id;
     await itDepartment.save();
   }
 
   const opsDepartment = departmentsByCode.get("OPS");
-  if (!opsDepartment.designatedApprover && opsSupervisor) {
-    opsDepartment.designatedApprover = opsSupervisor._id;
+  if (!opsDepartment.designatedApprover && opsApprover) {
+    opsDepartment.designatedApprover = opsApprover._id;
     await opsDepartment.save();
   }
 
-  if (!organization.backupApprover && itSupervisor) {
-    organization.backupApprover = itSupervisor._id;
+  if (!organization.backupApprover && itApprover) {
+    organization.backupApprover = itApprover._id;
     await organization.save();
   }
 

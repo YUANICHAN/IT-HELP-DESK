@@ -429,7 +429,7 @@ not a substitute for the passing mocked contract coverage.
 
 - [ ] Administrator without grants has no support/asset navigation or data.
 - [ ] Assigned technician whose support grant is revoked loses access on next request.
-- [ ] Department supervisor sees public ticket history but not internal notes/worklogs.
+- [ ] Users with department-supervision scope see public ticket history but not internal notes/worklogs.
 - [ ] Notification/attachment direct URLs reauthorize and fail without current access.
 - [ ] 403/404 UI does not disclose hidden resource existence.
 

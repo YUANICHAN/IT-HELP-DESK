@@ -196,12 +196,12 @@ test("first ticket workflow HTTP integration", async (context) => {
     const supervisor = await makeUser(
       "Operations Supervisor",
       "supervisor@ticket-test.example",
-      "SUPERVISOR",
+      "TECHNICIAN",
     );
     const triageSupervisor = await makeUser(
       "Organization Triage",
       "triage@ticket-test.example",
-      "SUPERVISOR",
+      "TECHNICIAN",
     );
     await makeUser(
       "Foreign Employee",
@@ -523,7 +523,7 @@ test("first ticket workflow HTTP integration", async (context) => {
         auth: supervisorAuth,
       });
       assert.equal(supervised.status, 200);
-      assert.equal(supervised.body.data.ticket.viewer, "SUPERVISOR_PUBLIC");
+      assert.equal(supervised.body.data.ticket.viewer, "DEPARTMENT_PUBLIC");
     });
 
     await context.test("claim, start, reply, resolve, and requester closure form one coherent journey", async () => {

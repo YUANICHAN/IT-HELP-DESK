@@ -174,7 +174,7 @@ test("scope administration HTTP integration", async (context) => {
     const supervisor = await createUser(
       "Scope Supervisor",
       "supervisor@scope-test.example",
-      "SUPERVISOR",
+      "TECHNICIAN",
     );
     const employee = await createUser(
       "Scope Employee",
