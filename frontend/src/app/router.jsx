@@ -29,6 +29,9 @@ import MaintenanceRecordsPage from '../pages/MaintenanceRecordsPage.jsx'
 import EmployeesPage from '../pages/EmployeesPage.jsx'
 import ReportsPage from '../pages/ReportsPage.jsx'
 import NotificationsPage from '../pages/NotificationsPage.jsx'
+import EmployeeOverviewPage from '../pages/employee/EmployeeOverviewPage.jsx'
+
+import TechnicianOverviewPage from '../pages/IT_staff/TechnicianOverviewPage.jsx'
 
 const ComponentPreviewPage = import.meta.env.DEV
   ? lazy(() => import('../dev/ComponentPreviewPage.jsx'))
@@ -114,21 +117,32 @@ export function AppRoutes() {
                 <Route path="notifications" element={<NotificationsPage />} />
               </Route>
 
-              {/* IT Staff Routes (/it-staff/...) */}
-              <Route path="/it-staff">
+              <Route path="/technician">
                 <Route index element={<Navigate to="overview" replace />} />
-                <Route path="overview" element={<FoundationPage />} />
+                <Route path="overview" element={<TechnicianOverviewPage />} />
+                <Route path="tickets" element={<TicketsListPage />} />
+                <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
+                <Route path="my-tickets" element={<TicketsListPage onlyAssignedToMe />} />
+                <Route path="submit-request" element={<SubmitRequestPage />} />
+                <Route path="assets" element={<AllAssetsPage />} />
+                <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
+                <Route path="assigned-assets" element={<AssignedAssetsPage />} />
+                <Route path="asset-transfers" element={<AssetTransfersPage />} />
+                <Route path="maintenance" element={<MaintenanceRecordsPage />} />
+                <Route path="employees" element={<EmployeesPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
-                {/* Add your pages/IT_staff/* components here */}
               </Route>
 
-              {/* Employee Routes (/employee/...) */}
               <Route path="/employee">
                 <Route index element={<Navigate to="overview" replace />} />
-                <Route path="overview" element={<FoundationPage />} />
-                <Route path="settings" element={<SecurityPage />} />
+                <Route path="overview" element={<EmployeeOverviewPage />} />
+                <Route path="tickets" element={<TicketsListPage />} />
+                <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
+                <Route path="submit-request" element={<SubmitRequestPage />} />
                 <Route path="assigned-assets" element={<AssignedAssetsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="settings" element={<SecurityPage />} />
               </Route>
             </Route>
           </Route>

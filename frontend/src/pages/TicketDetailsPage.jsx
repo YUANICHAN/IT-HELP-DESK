@@ -23,7 +23,7 @@ export default function TicketDetailsPage() {
   const normalizedRole = normalizeRole(user?.role)
   const basePath = getRoleBasePath(normalizedRole)
   const isStaffOrAdmin =
-    normalizedRole === ROLES.ADMIN || normalizedRole === ROLES.IT_STAFF
+    normalizedRole === ROLES.ADMIN || normalizedRole === ROLES.TECHNICIAN
 
   const initialTicket =
     MOCK_TICKETS.find((t) => t.id === ticketId) || MOCK_TICKETS[0]

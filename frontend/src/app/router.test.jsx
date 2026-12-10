@@ -10,6 +10,19 @@ import { getCsrfToken } from '../shared/api/authIntegration.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 
 describe('application routes', () => {
+  it('renders the technician overview under its role route', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: authFixture({ user: { role: 'TECHNICIAN' } }),
+        }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/technician/overview' })
+
+    expect(await screen.findByText('Authenticated foundation')).toBeInTheDocument()
+  })
+
   it('restores a valid session before rendering protected content', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>
