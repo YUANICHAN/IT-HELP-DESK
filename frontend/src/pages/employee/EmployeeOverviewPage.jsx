@@ -23,7 +23,7 @@ export default function EmployeeOverviewPage() {
   const { user } = useAuth()
   const displayName = user?.displayName || user?.name || 'Employee'
 
-  // Filter tickets submitted by the signed-in employee (or fallback to sample employee tickets)
+  // Match tickets submitted by the signed-in employee, or fall back to sample personal tickets
   const matchedTickets = MOCK_TICKETS.filter(
     (t) => t.requesterName?.toLowerCase() === displayName.toLowerCase()
   )
@@ -36,7 +36,7 @@ export default function EmployeeOverviewPage() {
     (t) => t.status === 'Resolved' || t.status === 'Closed'
   ).length
 
-  // Filter hardware assigned to the signed-in employee
+  // Match hardware assigned to the signed-in employee
   const matchedEmp = MOCK_EMPLOYEES.find(
     (e) => e.name.toLowerCase() === displayName.toLowerCase()
   )
@@ -63,7 +63,7 @@ export default function EmployeeOverviewPage() {
             className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 no-underline inline-flex items-center gap-1.5 transition-colors"
           >
             <Laptop className="w-3.5 h-3.5 text-[#667085]" />
-            My Assigned Gear
+            Assigned Assets
           </Link>
 
           <Link
@@ -135,7 +135,7 @@ export default function EmployeeOverviewPage() {
         </div>
       </div>
 
-      {/* 3. Quick Service Shortcuts */}
+      {/* 3. Self-Service Quick Shortcuts */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
         <Link
           to="/employee/submit-request?category=Hardware"
