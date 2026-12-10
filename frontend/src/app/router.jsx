@@ -16,6 +16,19 @@ import Spinner from '../shared/components/Spinner.jsx'
 import { routeMeta } from './routeMeta.js'
 
 import AdminOverviewPage from '../pages/admin/AdminOverviewPage.jsx'
+import TicketsListPage from '../pages/TicketsListPage.jsx'
+import TicketDetailsPage from '../pages/TicketDetailsPage.jsx'
+import SubmitRequestPage from '../pages/SubmitRequestPage.jsx'
+
+import AllAssetsPage from '../pages/AllAssetsPage.jsx'
+import AssetDetailsPage from '../pages/AssetDetailsPage.jsx'
+import AssignedAssetsPage from '../pages/AssignedAssetsPage.jsx'
+import AssetTransfersPage from '../pages/AssetTransfersPage.jsx'
+import MaintenanceRecordsPage from '../pages/MaintenanceRecordsPage.jsx'
+
+import EmployeesPage from '../pages/EmployeesPage.jsx'
+import ReportsPage from '../pages/ReportsPage.jsx'
+import NotificationsPage from '../pages/NotificationsPage.jsx'
 
 const ComponentPreviewPage = import.meta.env.DEV
   ? lazy(() => import('../dev/ComponentPreviewPage.jsx'))
@@ -87,22 +100,18 @@ export function AppRoutes() {
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<AdminOverviewPage />} />
                 <Route path="settings" element={<SecurityPage />} />
-                
-                {/* Add your pages/admin/* components here as you build them: */}
-                {/* <Route path="overview" element={<AdminDashboardPage />} /> */}
-                {/* <Route path="tickets" element={<AllTicketsPage />} /> */}
-                {/* <Route path="tickets/:ticketId" element={<TicketDetailsPage />} /> */}
-                {/* <Route path="my-tickets" element={<MyAssignedTicketsPage />} /> */}
-                {/* <Route path="submit-request" element={<SubmitRequestPage />} /> */}
-                {/* <Route path="assets" element={<AllAssetsPage />} /> */}
-                {/* <Route path="assets/:assetTag" element={<AssetDetailsPage />} /> */}
-                {/* <Route path="assigned-assets" element={<AssignedAssetsPage />} /> */}
-                {/* <Route path="asset-transfers" element={<AssetTransfersPage />} /> */}
-                {/* <Route path="maintenance" element={<MaintenanceRecordsPage />} /> */}
-                {/* <Route path="employees" element={<EmployeesPage />} /> */}
-                {/* <Route path="reports" element={<ReportsPage />} /> */}
-                {/* <Route path="notifications" element={<NotificationsPage />} /> */}
-                {/* <Route path="settings" element={<SettingsPage />} /> */}
+                <Route path="tickets" element={<TicketsListPage />} />
+                <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
+                <Route path="my-tickets" element={<TicketsListPage onlyAssignedToMe />} />
+                <Route path="submit-request" element={<SubmitRequestPage />} />
+                <Route path="assets" element={<AllAssetsPage />} />
+                <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
+                <Route path="assigned-assets" element={<AssignedAssetsPage />} />
+                <Route path="asset-transfers" element={<AssetTransfersPage />} />
+                <Route path="maintenance" element={<MaintenanceRecordsPage />} />
+                <Route path="employees" element={<EmployeesPage />} />
+                <Route path="reports" element={<ReportsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
 
               {/* IT Staff Routes (/it-staff/...) */}
@@ -118,7 +127,8 @@ export function AppRoutes() {
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<FoundationPage />} />
                 <Route path="settings" element={<SecurityPage />} />
-                {/* Add your pages/employee/* components here */}
+                <Route path="assigned-assets" element={<AssignedAssetsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
             </Route>
           </Route>

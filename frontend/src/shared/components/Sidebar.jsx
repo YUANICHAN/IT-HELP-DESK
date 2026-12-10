@@ -1,17 +1,7 @@
 import { NavLink } from 'react-router-dom'
-import { ShieldCheck, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { env } from '../config/env.js'
 import { NAV_GROUPS, ROLES, getRoleBasePath, normalizeRole } from '../config/navigation.js'
-
-function getRoleBadgeClasses(role) {
-  if (role === ROLES.ADMIN) {
-    return 'bg-blue-500/20 text-blue-300 border-blue-500/30'
-  }
-  if (role === ROLES.IT_STAFF) {
-    return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-  }
-  return 'bg-slate-500/25 text-slate-300 border-slate-500/30'
-}
 
 export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
   const normalizedRole = normalizeRole(role)
@@ -42,11 +32,13 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
           <NavLink
             to={`${basePath}/overview`}
             onClick={onClose}
-            className="flex items-center gap-2.5"
+            className="flex items-center gap-2.5 no-underline"
           >
-            <div className="w-7 h-7 rounded-[6px] bg-[#2563EB] flex items-center justify-center text-white shadow-xs">
-              <ShieldCheck className="w-4 h-4" />
-            </div>
+            <img
+              src="/lawflaw-logo.webp"
+              alt={`${env.appName} logo`}
+              className="w-7 h-7 rounded-[6px] object-contain shrink-0"
+            />
             <div className="leading-tight">
               <div className="text-sm font-semibold tracking-tight text-white">
                 {env.appName}
@@ -97,7 +89,7 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
                         onClick={onClose}
                         className={({ isActive }) =>
                           [
-                            'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-xs font-medium transition-colors',
+                            'w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[6px] text-xs font-medium no-underline transition-colors',
                             isActive
                               ? 'bg-[#2563EB] text-white shadow-xs'
                               : 'text-slate-300 hover:text-white hover:bg-[#1E293B]',
@@ -133,15 +125,6 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
             )
           })}
         </nav>
-
-        {/* Sidebar Footer */}
-        <div className="p-3 border-t border-[#233044] text-[11px] text-[#8A99B3] flex items-center justify-between">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-emerald-400" />
-            System Operational
-          </span>
-          <span className="tabular-nums">v4.12.0</span>
-        </div>
       </aside>
     </>
   )
