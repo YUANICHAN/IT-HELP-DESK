@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { Eye, EyeOff } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import Button from '../../shared/components/Button.jsx'
 import Input from '../../shared/components/Input.jsx'
@@ -85,9 +86,11 @@ export default function SignInForm({ onSuccess }) {
           },
         })}
       />
-      <div className="grid gap-2">
+
+      <div className="relative">
         <Input
           autoComplete="current-password"
+          className="pr-10"
           error={errors.password?.message}
           label="Password"
           maxLength={1024}
@@ -101,17 +104,25 @@ export default function SignInForm({ onSuccess }) {
             },
           })}
         />
-        <Button
+        <button
+          type="button"
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
-          className="w-fit px-2 text-sm"
           onClick={() => setShowPassword((visible) => !visible)}
-          variant="ghost"
+          className="absolute right-0 top-[29px] flex h-10 w-10 items-center justify-center text-[#64748B] hover:text-[#111827] focus:outline-none transition-colors"
         >
-          {showPassword ? 'Hide password' : 'Show password'}
-        </Button>
+          {showPassword ? (
+            <EyeOff className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Eye className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
       </div>
+
       <FormError id="sign-in-form-error" message={formError} />
+
       <Button
+        className="bg-[#111827] hover:bg-[#1E293B] text-white"
         disabled={isThrottled}
         pending={mutation.isPending}
         pendingLabel="Signing in…"
