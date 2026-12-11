@@ -1,20 +1,22 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Laptop, Wrench } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import { fetchDashboard } from '../shared/api/dashboardApi.js'
+import { dashboardKeys } from '../shared/api/queryKeys.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
-import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadges.jsx'
-import { MOCK_ASSETS, MOCK_EMPLOYEES } from '../shared/data/mockItsmData.js'
+import { AssetStatusBadge } from '../shared/components/ItsmBadges.jsx'
 
 export default function AssignedAssetsPage() {
   const { user } = useAuth()
   const basePath = getRoleBasePath(normalizeRole(user?.role))
 
-  const matchedEmp = MOCK_EMPLOYEES.find(
-    (e) => e.name.toLowerCase() === (user?.name || '').toLowerCase()
-  )
-  const myAssets = matchedEmp
-    ? MOCK_ASSETS.filter((a) => a.assignedToId === matchedEmp.id)
-    : MOCK_ASSETS.slice(0, 2)
+  const { data: dashboard, isLoading, error } = useQuery({
+    queryKey: dashboardKeys.detail({}),
+    queryFn: ({ signal }) => fetchDashboard({}, { signal }),
+  })
+
+  const myAssets = dashboard?.sections?.personal?.assignedEquipment ?? []
 
   return (
     <div>
@@ -23,11 +25,23 @@ export default function AssignedAssetsPage() {
           My Assigned Hardware &amp; Assets
         </h1>
         <p className="text-xs text-[#667085] mt-0.5">
-          Company-owned equipment currently registered under your custody ({myAssets.length} items).
+          {isLoading
+            ? 'Loading assigned equipment…'
+            : `Company-owned equipment currently registered under your custody (${myAssets.length} items).`}
         </p>
       </div>
 
-      {myAssets.length === 0 ? (
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load assigned hardware.'}
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-10 text-center text-xs text-[#667085]">
+          Loading assigned hardware…
+        </div>
+      ) : myAssets.length === 0 ? (
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-10 text-center">
           <Laptop className="w-8 h-8 text-[#98A2B3] mx-auto mb-2" />
           <div className="text-sm font-medium text-[#172033]">No Assigned Assets</div>
@@ -39,38 +53,31 @@ export default function AssignedAssetsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {myAssets.map((asset) => (
             <div
-              key={asset.tag}
+              key={asset.assetId}
               className="bg-white border border-[#E7EAF0] rounded-[7px] p-4 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <span className="text-xs font-bold text-[#2563EB] tabular-nums bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-[5px]">
-                    {asset.tag}
+                    {asset.assetTag}
                   </span>
-                  <div className="flex items-center gap-1.5">
-                    <ConditionBadge condition={asset.condition} />
-                    <AssetStatusBadge status={asset.status} />
-                  </div>
+                  <AssetStatusBadge status={asset.status} />
                 </div>
 
-                <h2 className="text-sm font-semibold text-[#172033]">{asset.name}</h2>
+                <h2 className="text-sm font-semibold text-[#172033]">
+                  {asset.model || asset.category}
+                </h2>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-xs border-t border-[#E7EAF0] pt-3">
                   <div>
                     <span className="text-[#667085] block text-[11px]">Category</span>
-                    <span className="font-medium text-[#172033]">{asset.type}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#667085] block text-[11px]">Serial Number</span>
-                    <span className="font-mono text-[#172033]">{asset.serial}</span>
+                    <span className="font-medium text-[#172033]">{asset.category}</span>
                   </div>
                   <div>
                     <span className="text-[#667085] block text-[11px]">Assigned Date</span>
-                    <span className="text-[#172033] tabular-nums">{asset.acquisitionDate}</span>
-                  </div>
-                  <div>
-                    <span className="text-[#667085] block text-[11px]">Warranty Coverage</span>
-                    <span className="text-emerald-700 font-medium tabular-nums">
-                      Until {asset.warrantyExpiry}
+                    <span className="text-[#172033] tabular-nums">
+                      {asset.assignedAt
+                        ? new Date(asset.assignedAt).toLocaleDateString()
+                        : '—'}
                     </span>
                   </div>
                 </div>
@@ -78,7 +85,7 @@ export default function AssignedAssetsPage() {
 
               <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-end">
                 <Link
-                  to={`${basePath}/submit-request?category=Hardware&asset=${asset.tag}&subject=${encodeURIComponent(`Hardware issue with ${asset.name} (${asset.tag})`)}`}
+                  to={`${basePath}/submit-request?assetId=${asset.assetId}&subject=${encodeURIComponent(`Hardware issue with ${asset.model || asset.category} (${asset.assetTag})`)}`}
                   className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 no-underline inline-flex items-center gap-1.5"
                 >
                   <Wrench className="w-3.5 h-3.5 text-[#667085]" />

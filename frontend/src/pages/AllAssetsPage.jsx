@@ -1,77 +1,109 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import { createAsset, fetchAssets } from '../shared/api/assetsApi.js'
+import { assetKeys } from '../shared/api/queryKeys.js'
+import { useToast } from '../shared/feedback/useToast.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadges.jsx'
 import Modal from '../shared/components/Modal.jsx'
-import { MOCK_ASSETS, MOCK_EMPLOYEES } from '../shared/data/mockItsmData.js'
+
+const CATEGORY_OPTIONS = [
+  'LAPTOP',
+  'DESKTOP',
+  'MONITOR',
+  'MOBILE',
+  'NETWORK',
+  'PERIPHERAL',
+  'PRINTER',
+  'SERVER',
+  'OTHER',
+]
+
+const STATUS_OPTIONS = [
+  { value: '', label: 'Status: All' },
+  { value: 'AVAILABLE', label: 'Available (In Stock)' },
+  { value: 'ASSIGNED', label: 'Assigned' },
+  { value: 'IN_MAINTENANCE', label: 'In Maintenance' },
+  { value: 'LOST', label: 'Lost' },
+  { value: 'RETIRED', label: 'Retired' },
+]
 
 export default function AllAssetsPage() {
   const { user } = useAuth()
+  const { showToast } = useToast()
+  const queryClient = useQueryClient()
   const basePath = getRoleBasePath(normalizeRole(user?.role))
 
-  const [assets, setAssets] = useState(MOCK_ASSETS)
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState('All')
-  const [statusFilter, setStatusFilter] = useState('All')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [page, setPage] = useState(1)
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
 
-  // Modal form state
-  const [name, setName] = useState('')
-  const [type, setType] = useState('Laptop')
-  const [serial, setSerial] = useState('')
-  const [department, setDepartment] = useState('IT Operations')
-  const [condition, setCondition] = useState('Excellent')
+  // Modal form state matching asset.validation.js
+  const [assetTag, setAssetTag] = useState('')
+  const [category, setCategory] = useState('LAPTOP')
+  const [manufacturer, setManufacturer] = useState('')
+  const [model, setModel] = useState('')
+  const [serialNumber, setSerialNumber] = useState('')
+  const [condition, setCondition] = useState('EXCELLENT')
+  const [departmentId, setDepartmentId] = useState(user?.departmentId || '')
+  const [modalError, setModalError] = useState('')
 
-  const employeeMap = useMemo(() => {
-    const map = {}
-    MOCK_EMPLOYEES.forEach((e) => {
-      map[e.id] = e
-    })
-    return map
-  }, [])
+  const queryFilters = {
+    ...(search.trim() ? { search: search.trim() } : {}),
+    ...(categoryFilter ? { category: categoryFilter } : {}),
+    ...(statusFilter ? { status: statusFilter } : {}),
+    page,
+    limit: 25,
+  }
 
-  const filteredAssets = useMemo(() => {
-    return assets.filter((a) => {
-      if (typeFilter !== 'All' && a.type !== typeFilter) return false
-      if (statusFilter !== 'All' && a.status !== statusFilter) return false
-      if (search.trim()) {
-        const q = search.toLowerCase()
-        const holder = a.assignedToId ? employeeMap[a.assignedToId]?.name || '' : ''
-        const match =
-          a.tag.toLowerCase().includes(q) ||
-          a.name.toLowerCase().includes(q) ||
-          a.serial.toLowerCase().includes(q) ||
-          holder.toLowerCase().includes(q)
-        if (!match) return false
-      }
-      return true
-    })
-  }, [assets, typeFilter, statusFilter, search, employeeMap])
+  const { data, isLoading, error } = useQuery({
+    queryKey: assetKeys.list(queryFilters),
+    queryFn: ({ signal }) => fetchAssets(queryFilters, { signal }),
+  })
+
+  const assets = data?.assets ?? []
+  const pagination = data?.pagination ?? { page: 1, totalPages: 1, total: 0 }
+
+  const createMutation = useMutation({
+    mutationFn: (payload) => createAsset(payload),
+    onSuccess: (created) => {
+      queryClient.invalidateQueries({ queryKey: assetKeys.lists() })
+      showToast(`Asset ${created.assetTag} registered.`)
+      setAssetTag('')
+      setManufacturer('')
+      setModel('')
+      setSerialNumber('')
+      setModalError('')
+      setIsRegisterOpen(false)
+    },
+    onError: (err) => {
+      setModalError(err?.message || 'Unable to register asset.')
+    },
+  })
 
   function handleRegisterAsset(e) {
     e.preventDefault()
-    if (!name.trim() || !serial.trim()) return
-
-    const nextNum = 1106 + assets.length
-    const newAsset = {
-      tag: `AST-${nextNum}`,
-      name: name.trim(),
-      type,
-      serial: serial.trim().toUpperCase(),
-      assignedToId: null,
-      department,
-      condition,
-      status: 'In Stock',
-      acquisitionDate: '2026-12-10',
-      warrantyExpiry: '2029-12-10',
+    setModalError('')
+    const effectiveDeptId = (departmentId || user?.departmentId || '').trim()
+    if (!assetTag.trim() || !effectiveDeptId) {
+      setModalError('Asset tag and department ID are required.')
+      return
     }
 
-    setAssets((prev) => [newAsset, ...prev])
-    setName('')
-    setSerial('')
-    setIsRegisterOpen(false)
+    createMutation.mutate({
+      assetTag: assetTag.trim().toUpperCase(),
+      category,
+      departmentId: effectiveDeptId,
+      condition,
+      ...(manufacturer.trim() ? { manufacturer: manufacturer.trim() } : {}),
+      ...(model.trim() ? { model: model.trim() } : {}),
+      ...(serialNumber.trim() ? { serialNumber: serialNumber.trim().toUpperCase() } : {}),
+    })
   }
 
   return (
@@ -83,13 +115,19 @@ export default function AllAssetsPage() {
             IT Asset Inventory
           </h1>
           <p className="text-xs text-[#667085] mt-0.5">
-            Track hardware lifecycle, custody assignments, warranty coverage, and stock availability ({filteredAssets.length} assets).
+            {isLoading
+              ? 'Loading hardware inventory…'
+              : `Track hardware lifecycle, custody assignments, and stock availability (${pagination.total} assets).`}
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => setIsRegisterOpen(true)}
+          onClick={() => {
+            setDepartmentId(user?.departmentId || '')
+            setModalError('')
+            setIsRegisterOpen(true)
+          }}
           className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
@@ -105,35 +143,53 @@ export default function AllAssetsPage() {
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search asset tag (AST-...), model, serial number, or holder..."
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Search asset tag or serial number..."
               className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
             />
           </div>
 
           <select
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
+            value={categoryFilter}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value)
+              setPage(1)
+            }}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
           >
-            <option value="All">Category: All Types</option>
-            {['Laptop', 'Monitor', 'Network', 'Peripheral', 'Mobile'].map((t) => (
-              <option key={t} value={t}>{t}</option>
+            <option value="">Category: All Types</option>
+            {CATEGORY_OPTIONS.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
             ))}
           </select>
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value)
+              setPage(1)
+            }}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
           >
-            <option value="All">Status: All</option>
-            {['Active', 'In Stock', 'In Maintenance', 'Retired'].map((s) => (
-              <option key={s} value={s}>{s}</option>
+            {STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
             ))}
           </select>
         </div>
       </div>
+
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load assets.'}
+        </div>
+      ) : null}
 
       {/* Inventory Table */}
       <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
@@ -142,76 +198,97 @@ export default function AllAssetsPage() {
             <thead>
               <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
                 <th className="py-2.5 px-3">Asset Tag</th>
-                <th className="py-2.5 px-3">Device / Model</th>
+                <th className="py-2.5 px-3">Manufacturer / Model</th>
                 <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Serial Number</th>
-                <th className="py-2.5 px-3">Assigned Custodian</th>
-                <th className="py-2.5 px-3">Department</th>
                 <th className="py-2.5 px-3">Condition</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3">Warranty Exp.</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E7EAF0] text-xs">
-              {filteredAssets.length === 0 ? (
+              {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-[#667085]">
+                  <td colSpan={7} className="py-10 text-center text-[#667085]">
+                    Loading assets…
+                  </td>
+                </tr>
+              ) : assets.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-10 text-center text-[#667085]">
                     No assets match the current filter criteria.
                   </td>
                 </tr>
               ) : (
-                filteredAssets.map((a) => {
-                  const holder = a.assignedToId ? employeeMap[a.assignedToId] : null
-                  return (
-                    <tr key={a.tag} className="hover:bg-slate-50/90 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
-                        <Link
-                          to={`${basePath}/assets/${a.tag}`}
-                          className="text-[#2563EB] no-underline hover:underline"
-                        >
-                          {a.tag}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-[#172033]">
-                        <Link
-                          to={`${basePath}/assets/${a.tag}`}
-                          className="text-[#172033] no-underline hover:text-[#2563EB]"
-                        >
-                          {a.name}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
-                        {a.type}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-[#667085] whitespace-nowrap">
-                        {a.serial}
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        {holder ? (
-                          <span className="font-medium text-[#172033]">{holder.name}</span>
-                        ) : (
-                          <span className="text-[#98A2B3] italic">Unassigned (Stock)</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
-                        {a.department}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <ConditionBadge condition={a.condition} />
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <AssetStatusBadge status={a.status} />
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
-                        {a.warrantyExpiry}
-                      </td>
-                    </tr>
-                  )
-                })
+                assets.map((a) => (
+                  <tr key={a.id} className="hover:bg-slate-50/90 transition-colors">
+                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                      <Link
+                        to={`${basePath}/assets/${a.id}`}
+                        className="text-[#2563EB] no-underline hover:underline"
+                      >
+                        {a.assetTag}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 font-medium text-[#172033]">
+                      <Link
+                        to={`${basePath}/assets/${a.id}`}
+                        className="text-[#172033] no-underline hover:text-[#2563EB]"
+                      >
+                        {[a.manufacturer, a.model].filter(Boolean).join(' ') || a.category}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                      {a.category}
+                    </td>
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#667085] whitespace-nowrap">
+                      {a.serialNumber || '—'}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <ConditionBadge condition={a.condition} />
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <AssetStatusBadge status={a.status} />
+                    </td>
+                    <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
+                      {a.warrantyEndDate
+                        ? new Date(a.warrantyEndDate).toLocaleDateString()
+                        : '—'}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
+
+        {pagination.totalPages > 1 ? (
+          <div className="px-4 py-2.5 border-t border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between text-xs text-[#667085]">
+            <span>
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+              >
+                Next
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Register Asset Modal */}
@@ -231,55 +308,78 @@ export default function AllAssetsPage() {
             <button
               type="submit"
               form="register-asset-form"
-              className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px]"
+              disabled={createMutation.isPending}
+              className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] disabled:opacity-60"
             >
-              Save Asset
+              {createMutation.isPending ? 'Saving…' : 'Save Asset'}
             </button>
           </>
         }
       >
         <form id="register-asset-form" onSubmit={handleRegisterAsset} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
-              Hardware Model / Description *
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder='e.g. MacBook Pro 14" M4 Pro'
-              className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
-            />
+          {modalError ? (
+            <div className="p-2.5 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+              {modalError}
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">
+                Asset Tag *
+              </label>
+              <input
+                type="text"
+                required
+                value={assetTag}
+                onChange={(e) => setAssetTag(e.target.value)}
+                placeholder="e.g. AST-2026-001"
+                className="w-full h-9 px-3 text-xs uppercase bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#172033] mb-1">
+                Category *
+              </label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+              >
+                {CATEGORY_OPTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#172033] mb-1">
-                Category
+                Manufacturer
               </label>
-              <select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
-              >
-                {['Laptop', 'Monitor', 'Network', 'Peripheral', 'Mobile'].map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
+              <input
+                type="text"
+                value={manufacturer}
+                onChange={(e) => setManufacturer(e.target.value)}
+                placeholder="e.g. Apple / Lenovo"
+                className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              />
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-[#172033] mb-1">
-                Serial Number *
+                Model
               </label>
               <input
                 type="text"
-                required
-                value={serial}
-                onChange={(e) => setSerial(e.target.value)}
-                placeholder="e.g. C02ZN991MD6P"
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                placeholder="e.g. ThinkPad T14 Gen 5"
+                className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
               />
             </div>
           </div>
@@ -287,17 +387,15 @@ export default function AllAssetsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#172033] mb-1">
-                Owning Department
+                Serial Number
               </label>
-              <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
-              >
-                {['IT Operations', 'Engineering', 'Finance', 'Human Resources', 'Marketing'].map((d) => (
-                  <option key={d} value={d}>{d}</option>
-                ))}
-              </select>
+              <input
+                type="text"
+                value={serialNumber}
+                onChange={(e) => setSerialNumber(e.target.value)}
+                placeholder="e.g. PF4X992A"
+                className="w-full h-9 px-3 text-xs font-mono uppercase bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              />
             </div>
 
             <div>
@@ -309,11 +407,27 @@ export default function AllAssetsPage() {
                 onChange={(e) => setCondition(e.target.value)}
                 className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
               >
-                {['Excellent', 'Good', 'Fair', 'Needs Repair'].map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {['EXCELLENT', 'GOOD', 'FAIR', 'NEEDS_REPAIR'].map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
                 ))}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#172033] mb-1">
+              Owning Department ID *
+            </label>
+            <input
+              type="text"
+              required
+              value={departmentId}
+              onChange={(e) => setDepartmentId(e.target.value)}
+              placeholder="24-char Department ObjectId"
+              className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+            />
           </div>
         </form>
       </Modal>

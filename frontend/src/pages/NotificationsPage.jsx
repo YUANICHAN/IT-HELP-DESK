@@ -1,29 +1,46 @@
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Bell, CheckCheck } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import {
+  fetchNotifications,
+  markNotificationRead,
+} from '../shared/api/operationsApi.js'
+import { notificationKeys } from '../shared/api/queryKeys.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
-import { MOCK_NOTIFICATIONS } from '../shared/data/mockItsmData.js'
 
 export default function NotificationsPage() {
   const { user } = useAuth()
+  const queryClient = useQueryClient()
   const basePath = getRoleBasePath(normalizeRole(user?.role))
 
-  const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS)
   const [filter, setFilter] = useState('all')
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const { data, isLoading, error } = useQuery({
+    queryKey: notificationKeys.list({ page: 1, limit: 50 }),
+    queryFn: ({ signal }) =>
+      fetchNotifications({ page: 1, limit: 50 }, { signal }),
+  })
+
+  const notifications = data?.notifications ?? []
+  const unreadCount = notifications.filter((n) => !n.readAt && !n.read).length
   const visibleNotifications =
-    filter === 'unread' ? notifications.filter((n) => !n.read) : notifications
+    filter === 'unread'
+      ? notifications.filter((n) => !n.readAt && !n.read)
+      : notifications
 
-  function markAsRead(id) {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, read: true } : n))
-    )
-  }
+  const readMutation = useMutation({
+    mutationFn: (id) => markNotificationRead(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: notificationKeys.lists() })
+    },
+  })
 
-  function markAllRead() {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
+  async function markAllRead() {
+    const unread = notifications.filter((n) => !n.readAt && !n.read)
+    await Promise.allSettled(unread.map((n) => markNotificationRead(n.id)))
+    queryClient.invalidateQueries({ queryKey: notificationKeys.lists() })
   }
 
   return (
@@ -42,6 +59,7 @@ export default function NotificationsPage() {
         {unreadCount > 0 ? (
           <button
             type="button"
+            disabled={readMutation.isPending}
             onClick={markAllRead}
             className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
@@ -77,9 +95,19 @@ export default function NotificationsPage() {
         </button>
       </div>
 
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load notifications.'}
+        </div>
+      ) : null}
+
       {/* Notifications List */}
       <div className="bg-white border border-[#E7EAF0] rounded-[7px] divide-y divide-[#E7EAF0] overflow-hidden">
-        {visibleNotifications.length === 0 ? (
+        {isLoading ? (
+          <div className="p-10 text-center text-xs text-[#667085]">
+            Loading notifications…
+          </div>
+        ) : visibleNotifications.length === 0 ? (
           <div className="p-10 text-center">
             <Bell className="w-7 h-7 text-[#98A2B3] mx-auto mb-2" />
             <div className="text-sm font-medium text-[#172033]">You&rsquo;re all caught up</div>
@@ -88,57 +116,77 @@ export default function NotificationsPage() {
             </p>
           </div>
         ) : (
-          visibleNotifications.map((item) => (
-            <div
-              key={item.id}
-              className={`p-4 flex items-start justify-between gap-4 transition-colors ${
-                item.read ? 'bg-white' : 'bg-blue-50/35'
-              }`}
-            >
-              <div className="flex items-start gap-3 min-w-0">
-                <span
-                  className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                    item.read ? 'bg-slate-300' : 'bg-[#2563EB]'
-                  }`}
-                />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-semibold text-[#172033]">
-                      {item.title}
-                    </span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-slate-100 text-[#667085] border border-[#E7EAF0]">
-                      {item.category}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#667085] mt-1 leading-relaxed">
-                    {item.body}
-                  </p>
-                  <div className="mt-2 flex items-center gap-3 text-[11px]">
-                    <span className="text-[#98A2B3]">{item.time}</span>
-                    {item.linkPath ? (
-                      <Link
-                        to={`${basePath}/${item.linkPath}`}
-                        onClick={() => markAsRead(item.id)}
-                        className="font-medium text-[#2563EB] no-underline hover:underline inline-flex items-center gap-0.5"
-                      >
-                        Open record <ArrowUpRight className="w-3 h-3" />
-                      </Link>
+          visibleNotifications.map((item) => {
+            const isRead = Boolean(item.readAt || item.read)
+            const recordLink = item.ticketId
+              ? `${basePath}/tickets/${item.ticketId}`
+              : item.assetId
+                ? `${basePath}/assets/${item.assetId}`
+                : null
+
+            return (
+              <div
+                key={item.id}
+                className={`p-4 flex items-start justify-between gap-4 transition-colors ${
+                  isRead ? 'bg-white' : 'bg-blue-50/35'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <span
+                    className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
+                      isRead ? 'bg-slate-300' : 'bg-[#2563EB]'
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-xs font-semibold text-[#172033]">
+                        {item.title || item.type?.replace(/_/g, ' ') || 'Notification'}
+                      </span>
+                      {item.type ? (
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-slate-100 text-[#667085] border border-[#E7EAF0]">
+                          {item.type}
+                        </span>
+                      ) : null}
+                    </div>
+                    {item.message || item.body ? (
+                      <p className="text-xs text-[#667085] mt-1 leading-relaxed">
+                        {item.message || item.body}
+                      </p>
                     ) : null}
+                    <div className="mt-2 flex items-center gap-3 text-[11px]">
+                      <span className="text-[#98A2B3] tabular-nums">
+                        {item.createdAt
+                          ? new Date(item.createdAt).toLocaleString()
+                          : ''}
+                      </span>
+                      {recordLink ? (
+                        <Link
+                          to={recordLink}
+                          onClick={() => {
+                            if (!isRead) readMutation.mutate(item.id)
+                          }}
+                          className="font-medium text-[#2563EB] no-underline hover:underline inline-flex items-center gap-0.5"
+                        >
+                          Open record <ArrowUpRight className="w-3 h-3" />
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {!item.read ? (
-                <button
-                  type="button"
-                  onClick={() => markAsRead(item.id)}
-                  className="text-[11px] font-medium text-[#667085] hover:text-[#172033] shrink-0"
-                >
-                  Mark read
-                </button>
-              ) : null}
-            </div>
-          ))
+                {!isRead ? (
+                  <button
+                    type="button"
+                    disabled={readMutation.isPending}
+                    onClick={() => readMutation.mutate(item.id)}
+                    className="text-[11px] font-medium text-[#667085] hover:text-[#172033] shrink-0"
+                  >
+                    Mark read
+                  </button>
+                ) : null}
+              </div>
+            )
+          })
         )}
       </div>
     </div>

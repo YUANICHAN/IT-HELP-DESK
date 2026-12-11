@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import {
   CheckCircle2,
@@ -11,38 +12,25 @@ import {
   Wrench,
 } from 'lucide-react'
 import { useAuth } from '../../features/auth/useAuth.js'
-import {
-  AssetStatusBadge,
-  ConditionBadge,
-  PriorityBadge,
-  TicketStatusBadge,
-} from '../../shared/components/ItsmBadges.jsx'
-import { MOCK_ASSETS, MOCK_EMPLOYEES, MOCK_TICKETS } from '../../shared/data/mockItsmData.js'
+import { fetchDashboard } from '../../shared/api/dashboardApi.js'
+import { dashboardKeys } from '../../shared/api/queryKeys.js'
+import { AssetStatusBadge } from '../../shared/components/ItsmBadges.jsx'
 
 export default function EmployeeOverviewPage() {
   const { user } = useAuth()
   const displayName = user?.displayName || user?.name || 'Employee'
 
-  // Match tickets submitted by the signed-in employee, or fall back to sample personal tickets
-  const matchedTickets = MOCK_TICKETS.filter(
-    (t) => t.requesterName?.toLowerCase() === displayName.toLowerCase()
-  )
-  const myTickets = matchedTickets.length > 0 ? matchedTickets : MOCK_TICKETS.slice(0, 3)
+  const { data: dashboard, isLoading, error } = useQuery({
+    queryKey: dashboardKeys.detail({}),
+    queryFn: ({ signal }) => fetchDashboard({}, { signal }),
+  })
 
-  const openCount = myTickets.filter(
-    (t) => t.status === 'Open' || t.status === 'In Progress' || t.status === 'Pending'
-  ).length
-  const resolvedCount = myTickets.filter(
-    (t) => t.status === 'Resolved' || t.status === 'Closed'
-  ).length
-
-  // Match hardware assigned to the signed-in employee
-  const matchedEmp = MOCK_EMPLOYEES.find(
-    (e) => e.name.toLowerCase() === displayName.toLowerCase()
-  )
-  const myAssets = matchedEmp
-    ? MOCK_ASSETS.filter((a) => a.assignedToId === matchedEmp.id)
-    : MOCK_ASSETS.slice(0, 2)
+  const personal = dashboard?.sections?.personal
+  const activeCount = personal?.activeTickets ?? 0
+  const waitingCount = personal?.waitingForMyReply ?? 0
+  const recentResolutions = personal?.recentResolutions ?? []
+  const assignedEquipment = personal?.assignedEquipment ?? []
+  const recentUpdates = personal?.recentUpdates ?? []
 
   return (
     <div>
@@ -76,44 +64,50 @@ export default function EmployeeOverviewPage() {
         </div>
       </div>
 
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load dashboard metrics.'}
+        </div>
+      ) : null}
+
       {/* 2. Personal KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
           <div className="flex items-center justify-between text-xs text-[#667085] font-medium">
-            <span>Total Requests</span>
-            <Ticket className="w-4 h-4 text-[#98A2B3]" />
+            <span>Active Backlog</span>
+            <Ticket className="w-4 h-4 text-[#2563EB]" />
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
-              {myTickets.length}
+              {isLoading ? '—' : activeCount}
             </span>
-            <span className="text-[11px] text-[#667085]">All time</span>
+            <span className="text-[11px] text-[#667085]">Open requests</span>
           </div>
         </div>
 
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
           <div className="flex items-center justify-between text-xs text-[#667085] font-medium">
-            <span>Active / Open</span>
-            <Clock className="w-4 h-4 text-[#2563EB]" />
+            <span>Waiting for My Reply</span>
+            <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
-              {openCount}
+              {isLoading ? '—' : waitingCount}
             </span>
-            <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">
-              In queue
+            <span className="text-[11px] font-medium text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
+              Action needed
             </span>
           </div>
         </div>
 
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
           <div className="flex items-center justify-between text-xs text-[#667085] font-medium">
-            <span>Resolved</span>
+            <span>Resolved in Period</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
-              {resolvedCount}
+              {isLoading ? '—' : recentResolutions.length}
             </span>
             <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
               Completed
@@ -128,7 +122,7 @@ export default function EmployeeOverviewPage() {
           </div>
           <div className="mt-2 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
-              {myAssets.length}
+              {isLoading ? '—' : assignedEquipment.length}
             </span>
             <span className="text-[11px] text-[#667085]">Active custody</span>
           </div>
@@ -138,7 +132,7 @@ export default function EmployeeOverviewPage() {
       {/* 3. Self-Service Quick Shortcuts */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mb-5">
         <Link
-          to="/employee/submit-request?category=Hardware"
+          to="/employee/submit-request"
           className="bg-white border border-[#E7EAF0] hover:border-[#2563EB] rounded-[7px] p-3.5 no-underline flex items-center gap-3 transition-colors group"
         >
           <div className="w-8 h-8 rounded-[6px] bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
@@ -155,7 +149,7 @@ export default function EmployeeOverviewPage() {
         </Link>
 
         <Link
-          to="/employee/submit-request?category=Access%20%26%20Permissions"
+          to="/employee/submit-request"
           className="bg-white border border-[#E7EAF0] hover:border-[#2563EB] rounded-[7px] p-3.5 no-underline flex items-center gap-3 transition-colors group"
         >
           <div className="w-8 h-8 rounded-[6px] bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
@@ -189,13 +183,12 @@ export default function EmployeeOverviewPage() {
         </Link>
       </div>
 
-      {/* 4. My Recent Tickets & My Assigned Hardware */}
+      {/* 4. Recent Ticket Activity & My Assigned Hardware */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        {/* My Recent Tickets Table */}
         <div className="xl:col-span-2 bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
           <div className="px-4 py-3 border-b border-[#E7EAF0] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#172033]">
-              My Recent Support Requests
+              Recent Ticket Activity
             </h2>
             <Link
               to="/employee/tickets"
@@ -205,54 +198,34 @@ export default function EmployeeOverviewPage() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                  <th className="py-2.5 px-3">ID</th>
-                  <th className="py-2.5 px-3">Subject</th>
-                  <th className="py-2.5 px-3">Assigned Tech</th>
-                  <th className="py-2.5 px-3">Priority</th>
-                  <th className="py-2.5 px-3">Status</th>
-                  <th className="py-2.5 px-3">Updated</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#E7EAF0] text-xs">
-                {myTickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/90 transition-colors">
-                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
-                      <Link
-                        to={`/employee/tickets/${t.id}`}
-                        className="text-[#2563EB] no-underline hover:underline"
-                      >
-                        {t.id}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3 font-medium text-[#172033] max-w-[230px] truncate">
-                      <Link
-                        to={`/employee/tickets/${t.id}`}
-                        className="text-[#172033] no-underline hover:text-[#2563EB]"
-                      >
-                        {t.subject}
-                      </Link>
-                    </td>
-                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
-                      {t.assignedTo || 'Awaiting triage'}
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <PriorityBadge priority={t.priority} />
-                    </td>
-                    <td className="py-2.5 px-3">
-                      <TicketStatusBadge status={t.status} />
-                    </td>
-                    <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
-                      {t.updatedAt}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {isLoading ? (
+            <div className="p-6 text-xs text-[#667085]">Loading recent activity...</div>
+          ) : recentUpdates.length === 0 ? (
+            <div className="p-6 text-xs text-[#667085]">
+              No recent ticket updates in this reporting period.
+            </div>
+          ) : (
+            <div className="divide-y divide-[#E7EAF0] text-xs">
+              {recentUpdates.map((upd) => (
+                <div key={upd.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div>
+                    <Link
+                      to={`/employee/tickets/${upd.ticketId}`}
+                      className="font-semibold text-[#2563EB] no-underline hover:underline mr-2"
+                    >
+                      {upd.reference}
+                    </Link>
+                    <span className="text-[#172033] font-medium">
+                      {upd.type.replace(/_/g, ' ')}
+                    </span>
+                  </div>
+                  <span className="text-[11px] text-[#667085] tabular-nums">
+                    {new Date(upd.occurredAt).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* My Assigned Hardware Card */}
@@ -270,37 +243,37 @@ export default function EmployeeOverviewPage() {
               </Link>
             </div>
 
-            <div className="space-y-3">
-              {myAssets.map((asset) => (
-                <div
-                  key={asset.tag}
-                  className="p-3 rounded-[6px] bg-[#F6F8FB] border border-[#E7EAF0]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-bold text-[#2563EB] tabular-nums">
-                      {asset.tag}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <ConditionBadge condition={asset.condition} />
+            {isLoading ? (
+              <div className="text-xs text-[#667085]">Loading assigned equipment...</div>
+            ) : assignedEquipment.length === 0 ? (
+              <div className="text-xs text-[#667085]">No equipment currently assigned.</div>
+            ) : (
+              <div className="space-y-3">
+                {assignedEquipment.map((asset) => (
+                  <div
+                    key={asset.assetId}
+                    className="p-3 rounded-[6px] bg-[#F6F8FB] border border-[#E7EAF0]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#2563EB] tabular-nums">
+                        {asset.assetTag}
+                      </span>
                       <AssetStatusBadge status={asset.status} />
                     </div>
+                    <div className="text-xs font-semibold text-[#172033] mt-1">
+                      {asset.model || asset.category}
+                    </div>
+                    <Link
+                      to={`/employee/submit-request?assetId=${asset.assetId}`}
+                      className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#2563EB] no-underline hover:underline"
+                    >
+                      <Wrench className="w-3 h-3" />
+                      Report issue with this device
+                    </Link>
                   </div>
-                  <div className="text-xs font-semibold text-[#172033] mt-1">
-                    {asset.name}
-                  </div>
-                  <div className="text-[11px] font-mono text-[#667085] mt-0.5">
-                    S/N: {asset.serial}
-                  </div>
-                  <Link
-                    to={`/employee/submit-request?category=Hardware&asset=${asset.tag}&subject=${encodeURIComponent(`Hardware issue with ${asset.name} (${asset.tag})`)}`}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-[#2563EB] no-underline hover:underline"
-                  >
-                    <Wrench className="w-3 h-3" />
-                    Report issue with this device
-                  </Link>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

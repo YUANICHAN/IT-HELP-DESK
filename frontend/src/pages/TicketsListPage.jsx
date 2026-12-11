@@ -1,90 +1,74 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Plus, Search } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import { fetchQueue, fetchTickets } from '../shared/api/ticketsApi.js'
+import { ticketKeys } from '../shared/api/queryKeys.js'
 import { ROLES, getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { PriorityBadge, TicketStatusBadge } from '../shared/components/ItsmBadges.jsx'
-import { MOCK_TICKETS } from '../shared/data/mockItsmData.js'
 
-const PRIORITY_RANK = { Critical: 4, High: 3, Medium: 2, Low: 1 }
+const TICKET_STATUS_OPTIONS = [
+  { value: '', label: 'Status: All' },
+  { value: 'NEW', label: 'New' },
+  { value: 'TRIAGED', label: 'Triaged' },
+  { value: 'ASSIGNED', label: 'Assigned' },
+  { value: 'IN_PROGRESS', label: 'In Progress' },
+  { value: 'WAITING_APPROVAL', label: 'Waiting Approval' },
+  { value: 'WAITING_REQUESTER', label: 'Waiting Requester' },
+  { value: 'WAITING_VENDOR', label: 'Waiting Vendor' },
+  { value: 'RESOLVED', label: 'Resolved' },
+  { value: 'CLOSED', label: 'Closed' },
+  { value: 'CANCELLED', label: 'Cancelled' },
+]
 
 export default function TicketsListPage({ onlyAssignedToMe = false }) {
   const { user } = useAuth()
   const normalizedRole = normalizeRole(user?.role)
   const basePath = getRoleBasePath(normalizedRole)
   const isEmployee = normalizedRole === ROLES.EMPLOYEE
-  const canBulkEdit = !isEmployee
 
-  const [tickets, setTickets] = useState(MOCK_TICKETS)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [priorityFilter, setPriorityFilter] = useState('All')
-  const [categoryFilter, setCategoryFilter] = useState('All')
-  const [sortBy, setSortBy] = useState('updated_desc')
-  const [selectedIds, setSelectedIds] = useState([])
+  const [statusFilter, setStatusFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [sortBy, setSortBy] = useState('-updatedAt')
+  const [page, setPage] = useState(1)
+
+  const trimmedSearch = search.trim()
+  const queryFilters = {
+    ...(statusFilter ? { status: statusFilter } : {}),
+    ...(typeFilter ? { type: typeFilter } : {}),
+    ...(trimmedSearch.length >= 2 ? { search: trimmedSearch } : {}),
+    sort: sortBy,
+    page,
+    limit: 25,
+  }
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: onlyAssignedToMe
+      ? ticketKeys.queue(queryFilters)
+      : ticketKeys.list(queryFilters),
+    queryFn: ({ signal }) =>
+      onlyAssignedToMe
+        ? fetchQueue(queryFilters, { signal })
+        : fetchTickets(queryFilters, { signal }),
+  })
+
+  const tickets = data?.tickets ?? []
+  const pagination = data?.pagination ?? { page: 1, totalPages: 1, total: 0 }
 
   const pageTitle = onlyAssignedToMe
-    ? 'My Assigned Tickets'
+    ? 'My Assigned Queue'
     : isEmployee
       ? 'My Submitted Tickets'
       : 'All Service Tickets'
 
-  const filteredTickets = useMemo(() => {
-    let list = [...tickets]
-
-    if (isEmployee && user?.name) {
-      list = list.filter((t) => t.requesterName === user.name)
-    } else if (onlyAssignedToMe && user?.name) {
-      list = list.filter((t) => t.assignedTo === user.name)
-    }
-
-    if (search.trim()) {
-      const q = search.toLowerCase()
-      list = list.filter(
-        (t) =>
-          t.id.toLowerCase().includes(q) ||
-          t.subject.toLowerCase().includes(q) ||
-          t.requesterName.toLowerCase().includes(q)
-      )
-    }
-    if (statusFilter !== 'All') list = list.filter((t) => t.status === statusFilter)
-    if (priorityFilter !== 'All') list = list.filter((t) => t.priority === priorityFilter)
-    if (categoryFilter !== 'All') list = list.filter((t) => t.category === categoryFilter)
-
-    if (sortBy === 'priority_desc') {
-      list.sort((a, b) => PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority])
-    } else if (sortBy === 'created_desc') {
-      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    } else {
-      list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-    }
-
-    return list
-  }, [tickets, isEmployee, onlyAssignedToMe, user?.name, search, statusFilter, priorityFilter, categoryFilter, sortBy])
-
-  function toggleSingle(id, checked) {
-    setSelectedIds((prev) =>
-      checked ? (prev.includes(id) ? prev : [...prev, id]) : prev.filter((item) => item !== id)
-    )
-  }
-
-  function toggleAll(checked) {
-    setSelectedIds(checked ? filteredTickets.map((t) => t.id) : [])
-  }
-
-  function handleBulkStatus(newStatus) {
-    setTickets((prev) =>
-      prev.map((t) => (selectedIds.includes(t.id) ? { ...t, status: newStatus } : t))
-    )
-    setSelectedIds([])
-  }
-
   function resetFilters() {
     setSearch('')
-    setStatusFilter('All')
-    setPriorityFilter('All')
-    setCategoryFilter('All')
-    setSortBy('updated_desc')
+    setStatusFilter('')
+    setTypeFilter('')
+    setSortBy('-updatedAt')
+    setPage(1)
   }
 
   return (
@@ -94,9 +78,9 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
         <div>
           <h1 className="text-lg font-semibold text-[#172033] tracking-tight">{pageTitle}</h1>
           <p className="text-xs text-[#667085] mt-0.5">
-            {onlyAssignedToMe
-              ? `Focused support queue assigned directly to ${user?.name || 'you'} (${filteredTickets.length} tickets).`
-              : `Showing ${filteredTickets.length} service desk tickets.`}
+            {isLoading
+              ? 'Loading service tickets…'
+              : `Showing ${tickets.length} of ${pagination.total} ticket(s).`}
           </p>
         </div>
 
@@ -109,95 +93,72 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
         </Link>
       </div>
 
-      {/* Filter & Bulk Action Toolbar */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-3 mb-4 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+      {/* Filter Toolbar */}
+      <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-3 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div className="lg:col-span-2 relative">
             <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search ID, subject, or requester..."
+              onChange={(e) => {
+                setSearch(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Search reference or title (min 2 chars)..."
               className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
             />
           </div>
 
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value)
+              setPage(1)
+            }}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
           >
-            <option value="All">Status: All</option>
-            {['Open', 'In Progress', 'Pending', 'Resolved', 'Closed'].map((s) => (
-              <option key={s} value={s}>{s}</option>
+            {TICKET_STATUS_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
             ))}
           </select>
 
           <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value)}
+            value={typeFilter}
+            onChange={(e) => {
+              setTypeFilter(e.target.value)
+              setPage(1)
+            }}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
           >
-            <option value="All">Priority: All</option>
-            {['Critical', 'High', 'Medium', 'Low'].map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
-          </select>
-
-          <select
-            value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
-          >
-            <option value="All">Category: All</option>
-            {['Hardware', 'Software', 'Network & VPN', 'Access & Permissions', 'Security'].map((c) => (
-              <option key={c} value={c}>{c}</option>
-            ))}
+            <option value="">Type: All</option>
+            <option value="INCIDENT">Incident</option>
+            <option value="REQUEST">Service Request</option>
           </select>
 
           <select
             value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+            onChange={(e) => {
+              setSortBy(e.target.value)
+              setPage(1)
+            }}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
           >
-            <option value="updated_desc">Sort: Last Updated</option>
-            <option value="priority_desc">Sort: Highest Priority</option>
-            <option value="created_desc">Sort: Newly Submitted</option>
+            <option value="-updatedAt">Sort: Last Updated</option>
+            <option value="-submittedAt">Sort: Newly Submitted</option>
+            <option value="priority">Sort: Priority (P1–P4)</option>
+            <option value="-reference">Sort: Reference</option>
           </select>
         </div>
-
-        {canBulkEdit && selectedIds.length > 0 ? (
-          <div className="pt-2.5 border-t border-[#E7EAF0] flex flex-wrap items-center justify-between gap-2 bg-blue-50/60 -mx-3 -mb-3 px-3 py-2 rounded-b-[7px]">
-            <span className="text-xs font-semibold text-[#2563EB]">
-              {selectedIds.length} ticket(s) selected
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => handleBulkStatus('In Progress')}
-                className="px-2.5 py-1 text-xs font-medium bg-white border border-[#E7EAF0] rounded text-[#172033] hover:bg-slate-50"
-              >
-                Mark In Progress
-              </button>
-              <button
-                type="button"
-                onClick={() => handleBulkStatus('Resolved')}
-                className="px-2.5 py-1 text-xs font-medium bg-emerald-600 text-white rounded hover:bg-emerald-700"
-              >
-                Mark Resolved
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="px-2 py-1 text-xs text-[#667085] hover:text-[#172033]"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-        ) : null}
       </div>
+
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load tickets.'}
+        </div>
+      ) : null}
 
       {/* Tickets Table */}
       <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
@@ -205,33 +166,27 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                {canBulkEdit ? (
-                  <th className="py-2.5 px-3 w-8">
-                    <input
-                      type="checkbox"
-                      checked={
-                        filteredTickets.length > 0 &&
-                        filteredTickets.every((t) => selectedIds.includes(t.id))
-                      }
-                      onChange={(e) => toggleAll(e.target.checked)}
-                    />
-                  </th>
-                ) : null}
-                <th className="py-2.5 px-3">Ticket ID</th>
+                <th className="py-2.5 px-3">Reference</th>
                 <th className="py-2.5 px-3">Subject</th>
+                <th className="py-2.5 px-3">Type</th>
                 <th className="py-2.5 px-3">Requester</th>
                 <th className="py-2.5 px-3">Department</th>
-                <th className="py-2.5 px-3">Category</th>
                 <th className="py-2.5 px-3">Priority</th>
-                <th className="py-2.5 px-3">Assigned IT Staff</th>
+                <th className="py-2.5 px-3">Assignee</th>
                 <th className="py-2.5 px-3">Status</th>
                 <th className="py-2.5 px-3">Last Updated</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E7EAF0] text-xs">
-              {filteredTickets.length === 0 ? (
+              {isLoading ? (
                 <tr>
-                  <td colSpan={canBulkEdit ? 10 : 9} className="py-10 text-center">
+                  <td colSpan={9} className="py-10 text-center text-[#667085]">
+                    Loading tickets…
+                  </td>
+                </tr>
+              ) : tickets.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="py-10 text-center">
                     <div className="text-sm font-medium text-[#172033]">
                       No matching tickets found
                     </div>
@@ -248,71 +203,87 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                   </td>
                 </tr>
               ) : (
-                filteredTickets.map((t) => {
-                  const checked = selectedIds.includes(t.id)
-                  return (
-                    <tr
-                      key={t.id}
-                      className={`hover:bg-slate-50/90 transition-colors ${checked ? 'bg-blue-50/30' : ''}`}
-                    >
-                      {canBulkEdit ? (
-                        <td className="py-2.5 px-3">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={(e) => toggleSingle(t.id, e.target.checked)}
-                          />
-                        </td>
-                      ) : null}
-                      <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
-                        <Link
-                          to={`${basePath}/tickets/${t.id}`}
-                          className="text-[#2563EB] no-underline hover:underline"
-                        >
-                          {t.id}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 font-medium text-[#172033] max-w-[240px] truncate">
-                        <Link
-                          to={`${basePath}/tickets/${t.id}`}
-                          className="text-[#172033] no-underline hover:text-[#2563EB]"
-                          title={t.subject}
-                        >
-                          {t.subject}
-                        </Link>
-                      </td>
-                      <td className="py-2.5 px-3 text-[#172033] whitespace-nowrap">
-                        {t.requesterName}
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
-                        {t.department}
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
-                        {t.category}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <PriorityBadge priority={t.priority} />
-                      </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap">
-                        {t.assignedTo ? (
-                          <span className="text-[#172033] font-medium">{t.assignedTo}</span>
-                        ) : (
-                          <span className="text-[#98A2B3] italic">Unassigned</span>
-                        )}
-                      </td>
-                      <td className="py-2.5 px-3">
-                        <TicketStatusBadge status={t.status} />
-                      </td>
-                      <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
-                        {t.updatedAt}
-                      </td>
-                    </tr>
-                  )
-                })
+                tickets.map((t) => (
+                  <tr key={t.id} className="hover:bg-slate-50/90 transition-colors">
+                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                      <Link
+                        to={`${basePath}/tickets/${t.id}`}
+                        className="text-[#2563EB] no-underline hover:underline"
+                      >
+                        {t.reference}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 font-medium text-[#172033] max-w-[260px] truncate">
+                      <Link
+                        to={`${basePath}/tickets/${t.id}`}
+                        className="text-[#172033] no-underline hover:text-[#2563EB]"
+                        title={t.title}
+                      >
+                        {t.title}
+                      </Link>
+                    </td>
+                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                      {t.type}
+                    </td>
+                    <td className="py-2.5 px-3 text-[#172033] whitespace-nowrap">
+                      {t.requester?.displayName || '—'}
+                    </td>
+                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                      {t.requesterDepartment?.name || t.requesterDepartment?.code || '—'}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <PriorityBadge priority={t.priority} />
+                    </td>
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      {t.assignee?.displayName ? (
+                        <span className="text-[#172033] font-medium">
+                          {t.assignee.displayName}
+                        </span>
+                      ) : (
+                        <span className="text-[#98A2B3] italic">Unassigned</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <TicketStatusBadge status={t.status} />
+                    </td>
+                    <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
+                      {t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '—'}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {pagination.totalPages > 1 ? (
+          <div className="px-4 py-2.5 border-t border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between text-xs text-[#667085]">
+            <span>
+              Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={page >= pagination.totalPages}
+                onClick={() => setPage((p) => p + 1)}
+                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+              >
+                Next
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
     </div>
   )

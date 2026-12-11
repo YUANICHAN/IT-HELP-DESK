@@ -23,6 +23,37 @@ describe('application routes', () => {
     expect(await screen.findByText('Authenticated foundation')).toBeInTheDocument()
   })
 
+  it('loads the catalog before querying selectable assets', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: authFixture({ user: { role: 'TECHNICIAN' } }),
+        }),
+      ),
+      http.get('*/api/v1/catalog', () =>
+        HttpResponse.json({
+          data: {
+            items: [
+              {
+                id: 'service-item-1',
+                name: 'General IT Support',
+                ticketType: 'INCIDENT',
+                assetPolicy: 'NONE',
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/technician/submit-request' })
+
+    expect(
+      await screen.findByRole('option', {
+        name: 'General IT Support (INCIDENT)',
+      }),
+    ).toBeInTheDocument()
+  })
+
   it('restores a valid session before rendering protected content', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>

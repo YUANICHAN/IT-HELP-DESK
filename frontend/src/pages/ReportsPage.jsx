@@ -1,37 +1,97 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Download } from 'lucide-react'
-import { MOCK_ASSETS, MOCK_TICKETS } from '../shared/data/mockItsmData.js'
+import { useAuth } from '../features/auth/useAuth.js'
+import { fetchReports } from '../shared/api/operationsApi.js'
+import { reportKeys } from '../shared/api/queryKeys.js'
 
-const CATEGORY_METRICS = [
-  { category: 'Network & VPN', count: 18, avgResolution: '2.1h', slaCompliance: '98%' },
-  { category: 'Hardware', count: 14, avgResolution: '5.4h', slaCompliance: '93%' },
-  { category: 'Access & Permissions', count: 22, avgResolution: '1.3h', slaCompliance: '99%' },
-  { category: 'Software', count: 16, avgResolution: '2.8h', slaCompliance: '96%' },
-  { category: 'Security', count: 6, avgResolution: '1.1h', slaCompliance: '100%' },
-]
+function formatBusinessSeconds(seconds) {
+  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) return '—'
+  const hours = seconds / 3600
+  return hours >= 1 ? `${hours.toFixed(1)}h` : `${Math.round(seconds / 60)}m`
+}
 
 export default function ReportsPage() {
-  const [timeframe, setTimeframe] = useState('30d')
+  const { user } = useAuth()
+  const [days, setDays] = useState(30)
+  const [scope, setScope] = useState('auto')
   const [exportedBanner, setExportedBanner] = useState(false)
 
-  const totalAssets = MOCK_ASSETS.length
-  const activeAssets = MOCK_ASSETS.filter((a) => a.status === 'Active').length
-  const maintenanceAssets = MOCK_ASSETS.filter((a) => a.status === 'In Maintenance').length
-  const stockAssets = MOCK_ASSETS.filter((a) => a.status === 'In Stock').length
+  const departmentId =
+    scope === 'department' && user?.departmentId ? user.departmentId : undefined
+
+  const { data: report, isLoading, error } = useQuery({
+    queryKey: reportKeys.overview({ days, departmentId: departmentId || 'org' }),
+    queryFn: async ({ signal }) => {
+      const to = new Date()
+      const from = new Date(to.getTime() - days * 86_400_000)
+      const baseQuery = { from: from.toISOString(), to: to.toISOString() }
+      try {
+        return await fetchReports(
+          departmentId ? { ...baseQuery, departmentId } : baseQuery,
+          { signal },
+        )
+      } catch (err) {
+        // Fallback to user's department scope if org-wide scope is restricted
+        if (!departmentId && user?.departmentId && (err?.status === 403 || err?.status === 404)) {
+          return fetchReports({ ...baseQuery, departmentId: user.departmentId }, { signal })
+        }
+        throw err
+      }
+    },
+  })
+
+  const backlog = report?.backlog ?? {}
+  const sla = report?.serviceLevels ?? {}
+  const attainment = sla.resolutionTargetAttainment ?? {}
+  const resTime = sla.resolutionTime ?? {}
+  const firstResp = sla.firstResponse ?? {}
+  const overdue = sla.currentOverdueWorkload ?? {}
+  const reopenings = report?.reopenings ?? {}
+  const effort = report?.workEffort ?? {}
+  const recurring = report?.recurringEquipmentIssues ?? {}
+  const accountability = report?.assetAccountability ?? {}
+
+  const totalAssets = accountability.totalAssets ?? 0
+  const activeAssignments = accountability.activeAssignments ?? 0
+  const sharedUnassigned = accountability.sharedUnassigned ?? 0
+  const explicitUnassigned = accountability.explicitUnassigned ?? 0
+  const utilizationPct =
+    totalAssets > 0 ? Math.round((activeAssignments / totalAssets) * 100) : 0
+
+  const slaCompliance =
+    typeof attainment.percentage === 'number'
+      ? `${attainment.percentage.toFixed(1)}%`
+      : '—'
+
+  const mttrDisplay = formatBusinessSeconds(resTime.medianSeconds)
+  const statusEntries = Object.entries(backlog.byStatus ?? {})
+  const priorityEntries = Object.entries(backlog.openByPriority ?? {})
+  const recurringAssets = recurring.assets ?? []
 
   function handleExportCsv() {
-    const headers = ['Ticket ID,Subject,Department,Category,Priority,Status,Updated']
-    const rows = MOCK_TICKETS.map(
-      (t) =>
-        `"${t.id}","${t.subject.replace(/"/g, '""')}","${t.department}","${t.category}","${t.priority}","${t.status}","${t.updatedAt}"`
-    )
-    const blob = new Blob([headers.concat(rows).join('\n')], {
+    if (!report) return
+    const rows = [
+      ['Metric,Value'],
+      [`Window (Days),${days}`],
+      [`Open Backlog,${backlog.openBacklog ?? 0}`],
+      [`Awaiting Confirmation,${backlog.awaitingConfirmation ?? 0}`],
+      [`SLA Target Attainment,${slaCompliance}`],
+      [`Median Resolution Time,${mttrDisplay}`],
+      [`Median First Response,${formatBusinessSeconds(firstResp.medianSeconds)}`],
+      [`Overdue Tickets,${overdue.distinctTickets ?? 0}`],
+      [`Reopened Tickets,${reopenings.distinctTickets ?? 0}`],
+      [`Total Assets,${totalAssets}`],
+      [`Active Assignments,${activeAssignments}`],
+      [`Available Unassigned,${explicitUnassigned}`],
+    ]
+    const blob = new Blob([rows.join('\n')], {
       type: 'text/csv;charset=utf-8;',
     })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `lawflow-itsm-report-${timeframe}.csv`
+    link.download = `lawflaw-itsm-report-${days}d.csv`
     link.click()
     URL.revokeObjectURL(url)
     setExportedBanner(true)
@@ -47,25 +107,37 @@ export default function ReportsPage() {
             Reports &amp; Analytics
           </h1>
           <p className="text-xs text-[#667085] mt-0.5">
-            Service desk SLA compliance, mean time to resolution (MTTR), and asset lifecycle utilization.
+            Service desk SLA attainment, business-hour resolution metrics, and asset accountability.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
+          {user?.departmentId ? (
+            <select
+              value={scope}
+              onChange={(e) => setScope(e.target.value)}
+              className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033]"
+            >
+              <option value="auto">Scope: Organization</option>
+              <option value="department">Scope: My Department</option>
+            </select>
+          ) : null}
+
           <select
-            value={timeframe}
-            onChange={(e) => setTimeframe(e.target.value)}
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
             className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033]"
           >
-            <option value="7d">Last 7 Days</option>
-            <option value="30d">Last 30 Days</option>
-            <option value="90d">Quarter to Date (Q4)</option>
+            <option value={7}>Last 7 Days</option>
+            <option value={30}>Last 30 Days</option>
+            <option value={90}>Last 90 Days</option>
           </select>
 
           <button
             type="button"
+            disabled={!report}
             onClick={handleExportCsv}
-            className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5"
+            className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 disabled:opacity-60"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -79,33 +151,47 @@ export default function ReportsPage() {
         </div>
       ) : null}
 
+      {error ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+          {error.message || 'Unable to load reporting data.'}
+        </div>
+      ) : null}
+
       {/* Top Executive KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
-          <div className="text-xs text-[#667085] font-medium">SLA Compliance Rate</div>
+          <div className="text-xs text-[#667085] font-medium">SLA Target Attainment</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-semibold text-[#172033] tabular-nums">96.4%</span>
-            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-              Target 95%
+            <span className="text-2xl font-semibold text-[#172033] tabular-nums">
+              {isLoading ? '—' : slaCompliance}
+            </span>
+            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded tabular-nums">
+              {isLoading ? '' : `${attainment.numerator ?? 0}/${attainment.denominator ?? 0} met`}
             </span>
           </div>
         </div>
 
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
-          <div className="text-xs text-[#667085] font-medium">Mean Time to Resolve</div>
+          <div className="text-xs text-[#667085] font-medium">Median Resolution Time</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-semibold text-[#172033] tabular-nums">3.4 hrs</span>
-            <span className="text-[11px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-              -18m faster
+            <span className="text-2xl font-semibold text-[#172033] tabular-nums">
+              {isLoading ? '—' : mttrDisplay}
+            </span>
+            <span className="text-[11px] text-[#667085] tabular-nums">
+              {isLoading ? '' : `P90: ${formatBusinessSeconds(resTime.p90Seconds)}`}
             </span>
           </div>
         </div>
 
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4">
-          <div className="text-xs text-[#667085] font-medium">First-Contact Resolution</div>
+          <div className="text-xs text-[#667085] font-medium">Open Ticket Backlog</div>
           <div className="mt-2 flex items-baseline justify-between">
-            <span className="text-2xl font-semibold text-[#172033] tabular-nums">74.0%</span>
-            <span className="text-[11px] text-[#667085]">76 tickets</span>
+            <span className="text-2xl font-semibold text-[#172033] tabular-nums">
+              {isLoading ? '—' : (backlog.openBacklog ?? 0)}
+            </span>
+            <span className="text-[11px] text-[#667085] tabular-nums">
+              {isLoading ? '' : `${overdue.distinctTickets ?? 0} overdue`}
+            </span>
           </div>
         </div>
 
@@ -113,72 +199,107 @@ export default function ReportsPage() {
           <div className="text-xs text-[#667085] font-medium">Asset Fleet Utilization</div>
           <div className="mt-2 flex items-baseline justify-between">
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
-              {Math.round((activeAssets / totalAssets) * 100)}%
+              {isLoading ? '—' : `${utilizationPct}%`}
             </span>
             <span className="text-[11px] text-[#667085] tabular-nums">
-              {activeAssets}/{totalAssets} active
+              {isLoading ? '' : `${activeAssignments}/${totalAssets} assigned`}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Category Performance & Asset Fleet Breakdown */}
+      {/* Main Analytics Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Ticket Volume & SLA by Category */}
+        {/* Ticket Backlog & SLA Breakdown Table */}
         <div className="lg:col-span-2 bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
-          <div className="px-4 py-3 border-b border-[#E7EAF0]">
+          <div className="px-4 py-3 border-b border-[#E7EAF0] flex items-center justify-between">
             <h2 className="text-sm font-semibold text-[#172033]">
-              Ticket Volume &amp; SLA Performance by Category
+              Ticket Backlog &amp; Service Level Summary
             </h2>
+            <span className="text-[11px] text-[#667085]">
+              First Response Median: {formatBusinessSeconds(firstResp.medianSeconds)}
+            </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                  <th className="py-2.5 px-3.5">Category</th>
-                  <th className="py-2.5 px-3.5">Tickets</th>
-                  <th className="py-2.5 px-3.5">Avg. MTTR</th>
-                  <th className="py-2.5 px-3.5">SLA Met</th>
+                  <th className="py-2.5 px-3.5">Status / Queue</th>
+                  <th className="py-2.5 px-3.5 text-right">Ticket Count</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E7EAF0] text-xs">
-                {CATEGORY_METRICS.map((row) => (
-                  <tr key={row.category} className="hover:bg-slate-50/90">
-                    <td className="py-2.5 px-3.5 font-medium text-[#172033]">
-                      {row.category}
-                    </td>
-                    <td className="py-2.5 px-3.5 tabular-nums text-[#172033]">
-                      {row.count}
-                    </td>
-                    <td className="py-2.5 px-3.5 tabular-nums text-[#667085]">
-                      {row.avgResolution}
-                    </td>
-                    <td className="py-2.5 px-3.5 tabular-nums font-semibold text-emerald-700">
-                      {row.slaCompliance}
+                {isLoading ? (
+                  <tr>
+                    <td colSpan={2} className="py-8 text-center text-[#667085]">
+                      Loading ticket breakdown…
                     </td>
                   </tr>
-                ))}
+                ) : statusEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={2} className="py-8 text-center text-[#667085]">
+                      No open or resolved tickets in the selected reporting window.
+                    </td>
+                  </tr>
+                ) : (
+                  statusEntries.map(([status, count]) => (
+                    <tr key={status} className="hover:bg-slate-50/90">
+                      <td className="py-2.5 px-3.5 font-medium text-[#172033]">
+                        {status.replace(/_/g, ' ')}
+                      </td>
+                      <td className="py-2.5 px-3.5 text-right tabular-nums font-semibold text-[#172033]">
+                        {count}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+
+          {/* Secondary Operational Strip */}
+          <div className="px-4 py-3 bg-[#F6F8FB]/70 border-t border-[#E7EAF0] grid grid-cols-3 gap-3 text-xs">
+            <div>
+              <span className="text-[#667085] block text-[11px]">Priority Breakdown</span>
+              <span className="font-medium text-[#172033]">
+                {priorityEntries.length > 0
+                  ? priorityEntries.map(([p, c]) => `${p}: ${c}`).join(' · ')
+                  : 'None open'}
+              </span>
+            </div>
+            <div>
+              <span className="text-[#667085] block text-[11px]">Reopened Tickets</span>
+              <span className="font-semibold text-[#172033] tabular-nums">
+                {reopenings.distinctTickets ?? 0} ({reopenings.events ?? 0} events)
+              </span>
+            </div>
+            <div>
+              <span className="text-[#667085] block text-[11px]">Logged Work Effort</span>
+              <span className="font-semibold text-[#172033] tabular-nums">
+                {effort.available
+                  ? `${formatBusinessSeconds(effort.totalSeconds)} (${effort.entries ?? 0} logs)`
+                  : 'N/A'}
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Asset Fleet Distribution */}
+        {/* Asset Accountability Distribution */}
         <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4 flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-semibold text-[#172033]">
-              Asset Lifecycle Breakdown
+              Asset Accountability Breakdown
             </h2>
             <p className="text-xs text-[#667085] mb-4">
-              Current hardware inventory by operational state
+              Custody allocation across accessible hardware inventory
             </p>
 
             <div className="space-y-3.5 text-xs">
               {[
-                { label: 'Active (Deployed)', count: activeAssets, color: 'bg-emerald-600' },
-                { label: 'In Stock (Ready)', count: stockAssets, color: 'bg-[#2563EB]' },
-                { label: 'In Maintenance / RMA', count: maintenanceAssets, color: 'bg-amber-500' },
+                { label: 'Active Assignments', count: activeAssignments, color: 'bg-emerald-600' },
+                { label: 'Available / Unassigned', count: explicitUnassigned, color: 'bg-[#2563EB]' },
+                { label: 'Shared Pool (Unassigned)', count: sharedUnassigned, color: 'bg-amber-500' },
               ].map((item) => {
                 const pct = totalAssets > 0 ? Math.round((item.count / totalAssets) * 100) : 0
                 return (
@@ -202,9 +323,9 @@ export default function ReportsPage() {
           </div>
 
           <div className="mt-5 pt-3 border-t border-[#E7EAF0] flex items-center justify-between text-xs">
-            <span className="text-[#667085]">Warranty Coverage</span>
+            <span className="text-[#667085]">Recurring Repair Assets</span>
             <span className="font-semibold text-[#172033] tabular-nums">
-              100% Under Active Support
+              {recurring.recurringAssets ?? 0} ({recurringAssets.length} repaired in period)
             </span>
           </div>
         </div>

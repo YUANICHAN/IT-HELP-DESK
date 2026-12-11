@@ -1,6 +1,10 @@
 import { requestClientMetadata } from "../auth/session.service.js";
 import { requireExactObject, requireString } from "../../shared/http/request-validation.js";
 import { AppError } from "../../shared/errors/app-error.js";
+import { User } from "../users/user.model.js";
+import { Department } from "../organization/department.model.js";
+import { AssetAssignment } from "../assets/assetAssignment.model.js";
+import { Ticket } from "../tickets/ticket.model.js";
 import {
   createAccessGrant,
   listAccessGrants,
@@ -13,6 +17,89 @@ function actingContext(req) {
     organizationId: req.auth.user.organizationId,
     sessionId: req.auth.session.id,
   };
+}
+
+export async function directory(req, res) {
+  if (Object.keys(req.query).length > 0) {
+    throw new AppError(
+      400,
+      "VALIDATION_ERROR",
+      "Query parameters are not supported by this endpoint.",
+    );
+  }
+
+  const orgId = req.auth.user.organizationId;
+
+  const [users, departments, grants, activeAssignments, openTickets] =
+    await Promise.all([
+      User.find({ organization: orgId })
+        .select("displayName email role status department title location")
+        .sort({ displayName: 1, _id: 1 })
+        .lean(),
+      Department.find({ organization: orgId, isActive: true })
+        .select("name code")
+        .sort({ name: 1 })
+        .lean(),
+      listAccessGrants(orgId),
+      AssetAssignment.aggregate([
+        { $match: { organization: orgId, returnedAt: null } },
+        { $group: { _id: "$custodian", count: { $sum: 1 } } },
+      ]),
+      Ticket.aggregate([
+        {
+          $match: {
+            organization: orgId,
+            status: { $nin: ["RESOLVED", "CLOSED", "CANCELLED", "REJECTED"] },
+          },
+        },
+        { $group: { _id: "$requester", count: { $sum: 1 } } },
+      ]),
+    ]);
+
+  const deptMap = new Map(departments.map((d) => [d._id.toString(), d.name]));
+  const assetCountMap = new Map(
+    activeAssignments.map((a) => [a._id?.toString(), a.count]),
+  );
+  const ticketCountMap = new Map(
+    openTickets.map((t) => [t._id?.toString(), t.count]),
+  );
+
+  const grantsByUser = new Map();
+  for (const g of grants) {
+    const uid = (g.userId || g.user?.id || g.user || "").toString();
+    if (!grantsByUser.has(uid)) grantsByUser.set(uid, []);
+    grantsByUser.get(uid).push(g);
+  }
+
+  const employees = users.map((u) => {
+    const id = u._id.toString();
+    const deptId = u.department?.toString() || null;
+    return {
+      id,
+      displayName: u.displayName || u.email,
+      email: u.email,
+      role: u.role,
+      status: u.status || "ACTIVE",
+      departmentId: deptId,
+      departmentName: (deptId && deptMap.get(deptId)) || "Unassigned",
+      title: u.title || null,
+      location: u.location || null,
+      assignedAssetsCount: assetCountMap.get(id) || 0,
+      openTicketsCount: ticketCountMap.get(id) || 0,
+      grants: grantsByUser.get(id) || [],
+    };
+  });
+
+  res.status(200).json({
+    data: {
+      employees,
+      departments: departments.map((d) => ({
+        id: d._id.toString(),
+        name: d.name,
+        code: d.code || null,
+      })),
+    },
+  });
 }
 
 export async function list(req, res) {

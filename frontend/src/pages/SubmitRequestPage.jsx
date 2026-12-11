@@ -1,28 +1,101 @@
 import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { FileText, UploadCloud } from 'lucide-react'
+import { AlertCircle, ShieldAlert } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import { httpClient } from '../shared/api/httpClient.js'
+import { fetchSelectableAssets } from '../shared/api/assetsApi.js'
+import { createTicket } from '../shared/api/ticketsApi.js'
+import { assetKeys, dashboardKeys, ticketKeys } from '../shared/api/queryKeys.js'
+import { useToast } from '../shared/feedback/useToast.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
-import { MOCK_ASSETS } from '../shared/data/mockItsmData.js'
 
 export default function SubmitRequestPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { showToast } = useToast()
   const [searchParams] = useSearchParams()
   const basePath = getRoleBasePath(normalizeRole(user?.role))
 
-  const [category, setCategory] = useState(searchParams.get('category') || 'Hardware')
-  const [priority, setPriority] = useState('Medium')
-  const [assetTag, setAssetTag] = useState(searchParams.get('asset') || '')
-  const [subject, setSubject] = useState(searchParams.get('subject') || '')
+  const [serviceItemId, setServiceItemId] = useState('')
+  const [urgency, setUrgency] = useState('MEDIUM')
+  const [selectedAssetId, setSelectedAssetId] = useState(searchParams.get('assetId') || '')
+  const [title, setTitle] = useState(searchParams.get('subject') || '')
   const [description, setDescription] = useState('')
-  const [attachedFile, setAttachedFile] = useState('')
+  const [formError, setFormError] = useState('')
+
+  const catalogQuery = useQuery({
+    queryKey: ['catalog', 'items'],
+    queryFn: async ({ signal }) => {
+      const data = await httpClient.get('/catalog', { signal })
+      return data.items ?? []
+    },
+  })
+
+  const catalogItems = catalogQuery.data ?? []
+  const effectiveServiceItemId = serviceItemId || catalogItems[0]?.id || ''
+  const selectedService = catalogItems.find((item) => item.id === effectiveServiceItemId)
+  const assetAllowed = selectedService ? selectedService.assetPolicy !== 'NONE' : false
+
+  const selectableAssetsQuery = useQuery({
+    queryKey: assetKeys.selectable({ serviceItemId: effectiveServiceItemId }),
+    queryFn: async ({ signal }) => {
+      const data = await fetchSelectableAssets(effectiveServiceItemId, { signal })
+      return data.assets ?? []
+    },
+    enabled: Boolean(effectiveServiceItemId) && assetAllowed,
+  })
+  const assets = selectableAssetsQuery.data ?? []
+
+  const createMutation = useMutation({
+    mutationFn: (payload) => createTicket(payload),
+    onSuccess: (createdTicket) => {
+      queryClient.invalidateQueries({ queryKey: ticketKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: ticketKeys.queues() })
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all })
+      showToast(`Ticket ${createdTicket.reference} submitted.`)
+      navigate(`${basePath}/tickets/${createdTicket.id}`)
+    },
+    onError: (err) => {
+      setFormError(err?.message || 'Unable to submit ticket.')
+    },
+  })
 
   function handleSubmit(e) {
     e.preventDefault()
-    if (!subject.trim() || !description.trim()) return
-    // Connect to your POST /api/tickets endpoint here
-    navigate(`${basePath}/tickets`)
+    setFormError('')
+
+    const trimmedTitle = title.trim()
+    const trimmedDescription = description.trim()
+
+    if (!effectiveServiceItemId) {
+      setFormError('Select a service catalog item.')
+      return
+    }
+    if (trimmedTitle.length < 10 || trimmedTitle.length > 150) {
+      setFormError('Subject must be between 10 and 150 characters.')
+      return
+    }
+    if (trimmedDescription.length < 20 || trimmedDescription.length > 5000) {
+      setFormError('Detailed description must be at least 20 characters.')
+      return
+    }
+
+    const useAsset = assetAllowed && Boolean(selectedAssetId)
+
+    createMutation.mutate({
+      serviceItemId: effectiveServiceItemId,
+      title: trimmedTitle,
+      description: trimmedDescription,
+      urgency,
+      ...(useAsset
+        ? {
+            assetIds: [selectedAssetId],
+            primaryAssetId: selectedAssetId,
+          }
+        : {}),
+    })
   }
 
   return (
@@ -36,6 +109,13 @@ export default function SubmitRequestPage() {
         </p>
       </div>
 
+      {formError ? (
+        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{formError}</span>
+        </div>
+      ) : null}
+
       <form
         onSubmit={handleSubmit}
         className="bg-white border border-[#E7EAF0] rounded-[7px] p-5 space-y-4"
@@ -48,49 +128,70 @@ export default function SubmitRequestPage() {
             <input
               type="text"
               disabled
-              value={`${user?.name || 'Current User'} (${user?.department || 'Organization'})`}
+              value={user?.displayName || user?.name || 'Current User'}
               className="w-full h-9 px-3 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#667085]"
             />
           </div>
 
           <div>
             <label
-              htmlFor="req-category"
+              htmlFor="req-service-item"
               className="block text-xs font-semibold text-[#172033] mb-1"
             >
-              Category <span className="text-red-600">*</span>
+              Service Catalog Item <span className="text-red-600">*</span>
             </label>
             <select
-              id="req-category"
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              id="req-service-item"
+              disabled={catalogQuery.isLoading || catalogItems.length === 0}
+              value={effectiveServiceItemId}
+              onChange={(e) => {
+                setServiceItemId(e.target.value)
+                setSelectedAssetId('')
+              }}
               className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033]"
             >
-              {['Hardware', 'Software', 'Network & VPN', 'Access & Permissions', 'Security'].map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
+              {catalogQuery.isLoading ? (
+                <option value="">Loading service catalog…</option>
+              ) : catalogItems.length === 0 ? (
+                <option value="">No active service items available</option>
+              ) : (
+                catalogItems.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.ticketType})
+                  </option>
+                ))
+              )}
             </select>
           </div>
         </div>
 
+        {selectedService?.requiresApproval ? (
+          <div className="p-2.5 rounded-[6px] bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 shrink-0 text-amber-600" />
+            <span>
+              This service request requires department manager approval before technician dispatch.
+            </span>
+          </div>
+        ) : null}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label
-              htmlFor="req-priority"
+              htmlFor="req-urgency"
               className="block text-xs font-semibold text-[#172033] mb-1"
             >
-              Priority Level <span className="text-red-600">*</span>
+              Urgency Level <span className="text-red-600">*</span>
             </label>
             <select
-              id="req-priority"
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
+              id="req-urgency"
+              value={urgency}
+              onChange={(e) => setUrgency(e.target.value)}
               className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033]"
             >
-              <option value="Low">Low — General inquiry or minor inconvenience</option>
-              <option value="Medium">Medium — Standard issue with workaround</option>
-              <option value="High">High — Major workflow degradation</option>
-              <option value="Critical">Critical — Complete work stoppage or security incident</option>
+              <option value="LOW">Low — General inquiry or minor inconvenience</option>
+              <option value="MEDIUM">Medium — Standard issue with workaround</option>
+              <option value="HIGH">High — Major workflow degradation</option>
+              <option value="CRITICAL">Critical — Complete work stoppage or security incident</option>
             </select>
           </div>
 
@@ -99,86 +200,75 @@ export default function SubmitRequestPage() {
               htmlFor="req-asset"
               className="block text-xs font-semibold text-[#172033] mb-1"
             >
-              Related IT Asset (Optional)
+              Related IT Asset {assetAllowed ? '(Optional)' : '(Not applicable)'}
             </label>
             <select
               id="req-asset"
-              value={assetTag}
-              onChange={(e) => setAssetTag(e.target.value)}
-              className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033]"
+              disabled={!assetAllowed || selectableAssetsQuery.isLoading}
+              value={assetAllowed ? selectedAssetId : ''}
+              onChange={(e) => setSelectedAssetId(e.target.value)}
+              className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] disabled:bg-[#F6F8FB] disabled:text-[#98A2B3]"
             >
-              <option value="">None / Not hardware-specific</option>
-              {MOCK_ASSETS.map((a) => (
-                <option key={a.tag} value={a.tag}>
-                  {a.tag} — {a.name}
+              <option value="">
+                {assetAllowed ? 'None / Not hardware-specific' : 'Disabled for this service item'}
+              </option>
+              {assets.map((a) => (
+                <option key={a.assetId} value={a.assetId}>
+                    {a.assetTag} — {a.model || a.category}
                 </option>
-              ))}
+                ))}
             </select>
           </div>
         </div>
 
         <div>
-          <label
-            htmlFor="req-subject"
-            className="block text-xs font-semibold text-[#172033] mb-1"
-          >
-            Subject <span className="text-red-600">*</span>
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label
+              htmlFor="req-subject"
+              className="text-xs font-semibold text-[#172033]"
+            >
+              Subject <span className="text-red-600">*</span>
+            </label>
+            <span className="text-[11px] text-[#98A2B3] tabular-nums">
+              {title.trim().length}/150 (min 10)
+            </span>
+          </div>
           <input
             id="req-subject"
             type="text"
             required
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Concise summary of the issue or access needed"
+            minLength={10}
+            maxLength={150}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Concise summary of the issue or access needed (at least 10 characters)"
             className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] focus:border-[#2563EB] focus:outline-none"
           />
         </div>
 
         <div>
-          <label
-            htmlFor="req-description"
-            className="block text-xs font-semibold text-[#172033] mb-1"
-          >
-            Detailed Description <span className="text-red-600">*</span>
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label
+              htmlFor="req-description"
+              className="text-xs font-semibold text-[#172033]"
+            >
+              Detailed Description <span className="text-red-600">*</span>
+            </label>
+            <span className="text-[11px] text-[#98A2B3] tabular-nums">
+              {description.trim().length}/5000 (min 20)
+            </span>
+          </div>
           <textarea
             id="req-description"
             rows={5}
             required
+            minLength={20}
+            maxLength={5000}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Include steps to reproduce, error messages, affected applications, or business justification..."
+            placeholder="Include steps to reproduce, error messages, affected applications, or business justification (at least 20 characters)..."
             className="w-full p-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] focus:border-[#2563EB] focus:outline-none"
           />
-        </div>
-
-        {/* File Attachment */}
-        <div>
-          <label className="block text-xs font-semibold text-[#172033] mb-1">
-            Attachments
-          </label>
-          <label className="block border border-dashed border-slate-300 rounded-[6px] p-4 text-center bg-[#F6F8FB] hover:bg-slate-100/70 cursor-pointer transition-colors">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => setAttachedFile(e.target.files?.[0]?.name || '')}
-            />
-            <UploadCloud className="w-5 h-5 text-[#667085] mx-auto mb-1" />
-            <div className="text-xs font-medium text-[#172033]">
-              Click to attach diagnostic logs or screenshots
-            </div>
-            <div className="text-[11px] text-[#98A2B3] mt-0.5">
-              PNG, JPG, PDF, LOG, or ZIP up to 25 MB
-            </div>
-          </label>
-
-          {attachedFile ? (
-            <div className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-blue-50 border border-blue-200 text-xs text-[#2563EB]">
-              <FileText className="w-3.5 h-3.5" />
-              {attachedFile}
-            </div>
-          ) : null}
         </div>
 
         <div className="pt-3 border-t border-[#E7EAF0] flex items-center justify-end gap-2">
@@ -191,9 +281,10 @@ export default function SubmitRequestPage() {
           </button>
           <button
             type="submit"
-            className="px-4 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px]"
+            disabled={createMutation.isPending || !effectiveServiceItemId}
+            className="px-4 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] disabled:opacity-60"
           >
-            Submit Service Ticket
+            {createMutation.isPending ? 'Submitting…' : 'Submit Service Ticket'}
           </button>
         </div>
       </form>
