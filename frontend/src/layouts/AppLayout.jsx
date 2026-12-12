@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import Sidebar from '../shared/components/Sidebar.jsx'
 import Topbar from '../shared/components/Topbar.jsx'
+import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
 
 export default function AppLayout() {
   const auth = useAuth()
@@ -10,6 +11,12 @@ export default function AppLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
 
   async function handleSignOut() {
+    const confirmation = await confirmLogout({
+      displayName: auth.user?.displayName,
+      role: auth.user?.role,
+    })
+    if (!confirmation.isConfirmed) return
+
     if (auth.logout) {
       await auth.logout()
     } else if (auth.signOut) {
@@ -17,7 +24,8 @@ export default function AppLayout() {
     } else if (auth.clearSession) {
       await auth.clearSession()
     }
-    navigate('/sign-in', { replace: true })
+    showLogoutToast()
+    navigate('/login', { replace: true })
   }
 
   return (

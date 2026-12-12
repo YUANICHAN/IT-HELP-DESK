@@ -1,6 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AppRoutes } from './router.jsx'
 import { createAppQueryClient } from './queryClient.js'
 import { renderWithProviders } from '../test/renderWithProviders.jsx'
@@ -9,7 +9,46 @@ import { server } from '../test/server.js'
 import { getCsrfToken } from '../shared/api/authIntegration.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 
+const { swalFire } = vi.hoisted(() => ({ swalFire: vi.fn() }))
+
+vi.mock('sweetalert2', () => ({
+  default: { fire: swalFire },
+}))
+
 describe('application routes', () => {
+  it('requires logout confirmation, then signs out and shows the toast', async () => {
+    let logoutRequestMade = false
+    const confirmations = [false, true]
+    swalFire.mockImplementation((options) => Promise.resolve(
+      options.toast ? {} : { isConfirmed: confirmations.shift() },
+    ))
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({ data: authFixture() }),
+      ),
+      http.post('*/api/v1/auth/logout', () => {
+        logoutRequestMade = true
+        return HttpResponse.json({ data: { loggedOut: true } })
+      }),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/employee/overview' })
+
+    const accountButton = await screen.findByRole('button', { name: /synthetic requester/i })
+    fireEvent.click(accountButton)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    await waitFor(() => expect(swalFire).toHaveBeenCalledTimes(1))
+    expect(logoutRequestMade).toBe(false)
+
+    fireEvent.click(screen.getByRole('button', { name: /synthetic requester/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in to Lawflow' })).toBeInTheDocument()
+    expect(logoutRequestMade).toBe(true)
+    expect(swalFire).toHaveBeenCalledWith(expect.objectContaining({
+      toast: true,
+      title: 'Signed out',
+    }))
+  })
+
   it('shows technician system roles correctly in the administrator directory', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>

@@ -6,9 +6,12 @@ import SessionList from '../features/auth/SessionList.jsx'
 import { useAuth } from '../features/auth/useAuth.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { useToast } from '../shared/feedback/useToast.js'
+import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
+import { useNavigate } from 'react-router-dom'
 
 export default function SecurityPage() {
   const auth = useAuth()
+  const navigate = useNavigate()
   const { showToast } = useToast()
   const [signingOut, setSigningOut] = useState(false)
 
@@ -38,8 +41,16 @@ export default function SecurityPage() {
   }
 
   async function handleLogout() {
+    const confirmation = await confirmLogout({
+      displayName: auth.user?.displayName,
+      role: auth.user?.role,
+    })
+    if (!confirmation.isConfirmed) return
+
     setSigningOut(true)
     await auth.logout()
+    showLogoutToast()
+    navigate('/login', { replace: true })
   }
 
   return (

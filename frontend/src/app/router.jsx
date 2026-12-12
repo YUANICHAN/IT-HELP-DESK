@@ -92,6 +92,7 @@ export function AppRoutes() {
         {/* Public & Password-Change Auth Shell */}
         <Route element={<AuthLayout />}>
           <Route path={routeMeta.signIn.path} element={<SignInPage />} />
+          <Route path="/login" element={<SignInPage />} />
           <Route element={<RequireAuth />}>
             <Route
               path={routeMeta.changePassword.path}

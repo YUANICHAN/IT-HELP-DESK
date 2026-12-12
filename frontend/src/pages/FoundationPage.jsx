@@ -5,6 +5,8 @@ import Button from '../shared/components/Button.jsx'
 import { env } from '../shared/config/env.js'
 import { useAuth } from '../features/auth/useAuth.js'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
 
 const foundationItems = [
   {
@@ -26,11 +28,20 @@ const foundationItems = [
 
 export default function FoundationPage() {
   const auth = useAuth()
+  const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
 
   async function handleLogout() {
+    const confirmation = await confirmLogout({
+      displayName: auth.user?.displayName,
+      role: auth.user?.role,
+    })
+    if (!confirmation.isConfirmed) return
+
     setSigningOut(true)
     await auth.logout()
+    showLogoutToast()
+    navigate('/login', { replace: true })
   }
 
   return (

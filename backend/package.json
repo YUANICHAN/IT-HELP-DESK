@@ -5,10 +5,10 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test --test-isolation=none --test-concurrency=1 test/*.test.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "start": "node src/server.js",
     "worker": "node src/worker.js",
-    "worker:dev": "node --watch src/worker.js",
+    "worker:dev": "node --watch-path=src src/worker.js",
     "bootstrap:admin": "node scripts/bootstrap-admin.js",
     "migrate:supervisor-roles": "node scripts/migrate-supervisor-roles.js",
     "db:indexes": "node scripts/create-indexes.js",

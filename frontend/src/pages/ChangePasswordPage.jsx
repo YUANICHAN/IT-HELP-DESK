@@ -6,6 +6,7 @@ import ChangePasswordForm from '../features/auth/ChangePasswordForm.jsx'
 import { safeReturnPath } from '../features/auth/returnPath.js'
 import { useAuth } from '../features/auth/useAuth.js'
 import { useToast } from '../shared/feedback/useToast.js'
+import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
 
 export default function ChangePasswordPage() {
   const auth = useAuth()
@@ -37,8 +38,16 @@ export default function ChangePasswordPage() {
   }
 
   async function handleLogout() {
+    const confirmation = await confirmLogout({
+      displayName: auth.user?.displayName,
+      role: auth.user?.role,
+    })
+    if (!confirmation.isConfirmed) return
+
     setSigningOut(true)
     await auth.logout()
+    showLogoutToast()
+    navigate('/login', { replace: true })
   }
 
   return (
