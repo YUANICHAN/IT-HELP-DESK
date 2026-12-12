@@ -32,6 +32,8 @@ export default function AppLayout() {
     <div className="min-h-screen flex overflow-x-hidden bg-[#F6F8FB] text-[#172033]">
       <Sidebar
         role={auth.user?.role}
+        permissions={auth.identity?.permissions}
+        departmentId={auth.user?.departmentId}
         isOpen={isMobileSidebarOpen}
         onClose={() => setIsMobileSidebarOpen(false)}
       />

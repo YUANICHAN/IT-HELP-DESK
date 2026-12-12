@@ -276,6 +276,64 @@ describe('application routes', () => {
     },
   )
 
+  it.each([
+    '/technician/employees',
+    '/technician/tickets/sample-ticket',
+    '/technician/my-tickets',
+    '/technician/assets',
+    '/technician/asset-transfers',
+    '/technician/maintenance',
+    '/technician/reports',
+  ])(
+    'redirects an unauthorized technician route %s before its API query',
+    async (route) => {
+      let unauthorizedRequestMade = false
+      server.use(
+        http.get('*/api/v1/auth/me', () =>
+          HttpResponse.json({
+            data: authFixture({ user: { role: 'TECHNICIAN' } }),
+          }),
+        ),
+        http.get('*/api/v1/dashboard', () =>
+          HttpResponse.json({
+            data: { dashboard: { sections: { technician: {}, personal: {} } } },
+          }),
+        ),
+        http.get('*/api/v1/admin/access-grants/directory', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { employees: [], departments: [] } })
+        }),
+        http.get('*/api/v1/tickets', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { tickets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/tickets/:ticketId', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { ticket: {} } })
+        }),
+        http.get('*/api/v1/queue', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { tickets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/assets', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { assets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/reports/overview', () => {
+          unauthorizedRequestMade = true
+          return HttpResponse.json({ data: { report: {} } })
+        }),
+      )
+
+      renderWithProviders(<AppRoutes />, { route })
+
+      expect(await screen.findByRole('heading', {
+        name: 'Technician Dispatch Overview',
+      })).toBeInTheDocument()
+      expect(unauthorizedRequestMade).toBe(false)
+    },
+  )
+
   it('renders the technician overview under its role route', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>
@@ -289,12 +347,40 @@ describe('application routes', () => {
     expect(await screen.findByText('Authenticated foundation')).toBeInTheDocument()
   })
 
-  it('allows technicians to open reports in their workspace', async () => {
+  it('allows scoped asset viewing while hiding management actions', async () => {
+    const identity = authFixture({ user: { role: 'TECHNICIAN' } })
+    identity.permissions = [{
+      id: 'support-1',
+      capability: 'support',
+      scope: { type: 'ORGANIZATION' },
+    }]
     server.use(
       http.get('*/api/v1/auth/me', () =>
-        HttpResponse.json({
-          data: authFixture({ user: { role: 'TECHNICIAN' } }),
-        }),
+        HttpResponse.json({ data: identity }),
+      ),
+      http.get('*/api/v1/assets', () =>
+        HttpResponse.json({ data: { assets: [], pagination: { page: 1, totalPages: 1, total: 0 } } }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/technician/assets' })
+
+    expect(await screen.findByRole('heading', { name: 'IT Asset Inventory' }))
+      .toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'All Assets' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Register Asset' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Employees & Departments' })).not.toBeInTheDocument()
+  })
+
+  it('allows technicians to open reports in their workspace', async () => {
+    const identity = authFixture({ user: { role: 'TECHNICIAN' } })
+    identity.permissions = [{
+      id: 'reporting-read',
+      capability: 'reporting_read',
+      scope: { type: 'ORGANIZATION' },
+    }]
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({ data: identity }),
       ),
       http.get('*/api/v1/reports/overview', () =>
         HttpResponse.json({ data: { report: {} } }),

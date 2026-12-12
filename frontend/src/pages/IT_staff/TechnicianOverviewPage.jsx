@@ -5,17 +5,27 @@ import {
   CheckCircle2,
   Clock,
   Inbox,
-  Laptop,
   Plus,
   Wrench,
 } from 'lucide-react'
 import { useAuth } from '../../features/auth/useAuth.js'
+import { hasAnyCapability } from '../../shared/config/navigation.js'
 import { fetchDashboard } from '../../shared/api/dashboardApi.js'
 import { dashboardKeys } from '../../shared/api/queryKeys.js'
 import { PriorityBadge, TicketStatusBadge } from '../../shared/components/ItsmBadges.jsx'
 
 export default function TechnicianOverviewPage() {
-  const { user } = useAuth()
+  const { user, identity } = useAuth()
+  const canViewTicketQueues = hasAnyCapability(
+    identity?.permissions,
+    ['support', 'ticket_triage', 'department_supervise'],
+  )
+  const canClaimTickets = hasAnyCapability(identity?.permissions, ['support'])
+  const canManageAssets = hasAnyCapability(
+    identity?.permissions,
+    ['asset_manage'],
+    user?.departmentId,
+  )
   const displayName = user?.displayName || user?.name || 'Technician'
 
   const { data: dashboard, isLoading, error } = useQuery({
@@ -49,21 +59,21 @@ export default function TechnicianOverviewPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Link
+          {canManageAssets ? <Link
             to="/technician/maintenance"
             className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 no-underline inline-flex items-center gap-1.5 transition-colors"
           >
             <Wrench className="w-3.5 h-3.5 text-[#667085]" />
             Maintenance Bench
-          </Link>
+          </Link> : null}
 
-          <Link
+          {canClaimTickets ? <Link
             to="/technician/my-tickets"
             className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] no-underline inline-flex items-center gap-1.5 transition-colors"
           >
             <Inbox className="w-3.5 h-3.5" />
             My Assigned Queue
-          </Link>
+          </Link> : null}
         </div>
       </div>
 
@@ -97,12 +107,12 @@ export default function TechnicianOverviewPage() {
             <span className="text-2xl font-semibold text-[#172033] tabular-nums">
               {isLoading ? '—' : eligibleUnassigned}
             </span>
-            <Link
+            {canClaimTickets ? <Link
               to="/technician/tickets"
               className="text-[11px] font-medium text-[#2563EB] no-underline hover:underline"
             >
               Claim from queue
-            </Link>
+            </Link> : null}
           </div>
         </div>
 
@@ -242,12 +252,12 @@ export default function TechnicianOverviewPage() {
           <h2 className="text-sm font-semibold text-[#172033]">
             Priority Tickets Requiring Action
           </h2>
-          <Link
+          {canClaimTickets ? <Link
             to="/technician/my-tickets"
             className="text-xs font-medium text-[#2563EB] no-underline hover:underline"
           >
             Open full queue
-          </Link>
+          </Link> : null}
         </div>
 
         <div className="overflow-x-auto">
@@ -279,20 +289,20 @@ export default function TechnicianOverviewPage() {
                 assignedWork.map((t) => (
                   <tr key={t.id} className="hover:bg-slate-50/90 transition-colors">
                     <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
-                      <Link
+                      {canViewTicketQueues ? <Link
                         to={`/technician/tickets/${t.id}`}
                         className="text-[#2563EB] no-underline hover:underline"
                       >
                         {t.reference}
-                      </Link>
+                      </Link> : <span>{t.reference}</span>}
                     </td>
                     <td className="py-2.5 px-3 font-medium text-[#172033] max-w-[260px] truncate">
-                      <Link
+                      {canViewTicketQueues ? <Link
                         to={`/technician/tickets/${t.id}`}
                         className="text-[#172033] no-underline hover:text-[#2563EB]"
                       >
                         {t.title}
-                      </Link>
+                      </Link> : <span>{t.title}</span>}
                     </td>
                     <td className="py-2.5 px-3">
                       <PriorityBadge priority={t.priority} />

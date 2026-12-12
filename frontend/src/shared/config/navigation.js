@@ -54,6 +54,7 @@ export const NAV_GROUPS = [
         path: 'tickets',
         icon: Ticket,
         roles: [ROLES.TECHNICIAN, ROLES.EMPLOYEE],
+        anyCapabilities: ['support', 'ticket_triage', 'department_supervise'],
       },
       {
         id: 'my-tickets',
@@ -61,6 +62,7 @@ export const NAV_GROUPS = [
         path: 'my-tickets',
         icon: Inbox,
         roles: [ROLES.TECHNICIAN],
+        anyCapabilities: ['support'],
       },
       {
         id: 'submit-request',
@@ -80,6 +82,8 @@ export const NAV_GROUPS = [
         path: 'assets',
         icon: Laptop,
         roles: [ROLES.TECHNICIAN],
+        anyCapabilities: ['asset_manage', 'asset_view', 'support', 'department_supervise'],
+        departmentScoped: true,
       },
       {
         id: 'assigned-assets',
@@ -94,6 +98,7 @@ export const NAV_GROUPS = [
         path: 'asset-transfers',
         icon: ArrowLeftRight,
         roles: [ROLES.TECHNICIAN],
+        anyCapabilities: ['asset_manage'],
       },
       {
         id: 'maintenance',
@@ -101,6 +106,7 @@ export const NAV_GROUPS = [
         path: 'maintenance',
         icon: Wrench,
         roles: [ROLES.TECHNICIAN],
+        anyCapabilities: ['asset_manage'],
       },
     ],
   },
@@ -112,7 +118,7 @@ export const NAV_GROUPS = [
         label: 'Employees & Departments',
         path: 'employees',
         icon: Users,
-        roles: [ROLES.ADMIN, ROLES.TECHNICIAN],
+        roles: [ROLES.ADMIN],
       },
       {
         id: 'audit-logs',
@@ -127,6 +133,8 @@ export const NAV_GROUPS = [
         path: 'reports',
         icon: BarChart3,
         roles: [ROLES.TECHNICIAN],
+        anyCapabilities: ['reporting_read'],
+        departmentScoped: true,
       },
       {
         id: 'notifications',
@@ -150,3 +158,33 @@ export const NAV_GROUPS = [
     ],
   },
 ]
+
+export function hasAnyCapability(permissions, capabilities, departmentId) {
+  if (!Array.isArray(permissions) || !Array.isArray(capabilities)) return false
+
+  return permissions.some((permission) => {
+    if (!capabilities.includes(permission.capability)) return false
+    if (permission.scope?.type === 'ORGANIZATION') return true
+    if (permission.scope?.type !== 'DEPARTMENT') return false
+    return !departmentId || permission.scope.departmentId === departmentId
+  })
+}
+
+export function navigationItemIsVisible(item, role, permissions, departmentId) {
+  if (!item.roles.includes(normalizeRole(role))) return false
+  if (!item.anyCapabilities) return true
+  return hasAnyCapability(
+    permissions,
+    item.anyCapabilities,
+    item.departmentScoped ? departmentId : undefined,
+  )
+}
+
+export function getVisibleNavigationGroups(role, permissions, departmentId) {
+  return NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) =>
+      navigationItemIsVisible(item, role, permissions, departmentId),
+    ),
+  })).filter((group) => group.items.length > 0)
+}

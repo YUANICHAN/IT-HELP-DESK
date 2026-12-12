@@ -6,7 +6,11 @@ import { useAuth } from '../features/auth/useAuth.js'
 import { createAsset, fetchAssets } from '../shared/api/assetsApi.js'
 import { assetKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
-import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
+import {
+  getRoleBasePath,
+  hasAnyCapability,
+  normalizeRole,
+} from '../shared/config/navigation.js'
 import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadges.jsx'
 import Modal from '../shared/components/Modal.jsx'
 
@@ -32,7 +36,7 @@ const STATUS_OPTIONS = [
 ]
 
 export default function AllAssetsPage() {
-  const { user } = useAuth()
+  const { user, identity } = useAuth()
   const { showToast } = useToast()
   const queryClient = useQueryClient()
   const basePath = getRoleBasePath(normalizeRole(user?.role))
@@ -52,6 +56,11 @@ export default function AllAssetsPage() {
   const [condition, setCondition] = useState('EXCELLENT')
   const [departmentId, setDepartmentId] = useState(user?.departmentId || '')
   const [modalError, setModalError] = useState('')
+  const canManageAssets = hasAnyCapability(
+    identity?.permissions,
+    ['asset_manage'],
+    user?.departmentId,
+  )
 
   const queryFilters = {
     ...(search.trim() ? { search: search.trim() } : {}),
@@ -121,7 +130,7 @@ export default function AllAssetsPage() {
           </p>
         </div>
 
-        <button
+        {canManageAssets ? <button
           type="button"
           onClick={() => {
             setDepartmentId(user?.departmentId || '')
@@ -132,7 +141,7 @@ export default function AllAssetsPage() {
         >
           <Plus className="w-3.5 h-3.5" />
           Register Asset
-        </button>
+        </button> : null}
       </div>
 
       {/* Filter Toolbar */}

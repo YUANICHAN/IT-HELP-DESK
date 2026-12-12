@@ -13,6 +13,7 @@ import AuthProvider from '../features/auth/AuthProvider.jsx'
 import { useAuth } from '../features/auth/useAuth.js'
 import {
   getRoleBasePath,
+  hasAnyCapability,
   normalizeRole,
   ROLES,
 } from '../shared/config/navigation.js'
@@ -65,6 +66,18 @@ function RoleWorkspaceGuard({ role }) {
   if (normalizeRole(user?.role) !== role) {
     return <Navigate to={`${getRoleBasePath(user?.role)}/overview`} replace />
   }
+  return <Outlet />
+}
+
+function TechnicianCapabilityGuard({ anyOf, departmentScoped = false }) {
+  const auth = useAuth()
+  const hasAccess = hasAnyCapability(
+    auth.identity?.permissions,
+    anyOf,
+    departmentScoped ? auth.user?.departmentId : undefined,
+  )
+
+  if (!hasAccess) return <Navigate to="/technician" replace />
   return <Outlet />
 }
 
@@ -132,19 +145,53 @@ export function AppRoutes() {
               >
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<TechnicianOverviewPage />} />
-                <Route path="tickets" element={<TicketsListPage />} />
-                <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
-                <Route path="my-tickets" element={<TicketsListPage onlyAssignedToMe />} />
+                <Route
+                  element={
+                    <TechnicianCapabilityGuard
+                      anyOf={['support', 'ticket_triage', 'department_supervise']}
+                    />
+                  }
+                >
+                  <Route path="tickets" element={<TicketsListPage />} />
+                  <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
+                </Route>
+                <Route
+                  element={<TechnicianCapabilityGuard anyOf={['support']} />}
+                >
+                  <Route path="my-tickets" element={<TicketsListPage onlyAssignedToMe />} />
+                </Route>
                 <Route path="submit-request" element={<SubmitRequestPage />} />
-                <Route path="assets" element={<AllAssetsPage />} />
-                <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
+                <Route
+                  element={
+                    <TechnicianCapabilityGuard
+                      anyOf={['asset_manage', 'asset_view', 'support', 'department_supervise']}
+                      departmentScoped
+                    />
+                  }
+                >
+                  <Route path="assets" element={<AllAssetsPage />} />
+                  <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
+                </Route>
                 <Route path="assigned-assets" element={<AssignedAssetsPage />} />
-                <Route path="asset-transfers" element={<AssetTransfersPage />} />
-                <Route path="maintenance" element={<MaintenanceRecordsPage />} />
-                <Route path="employees" element={<EmployeesPage />} />
-                <Route path="reports" element={<ReportsPage />} />
+                <Route
+                  element={<TechnicianCapabilityGuard anyOf={['asset_manage']} departmentScoped />}
+                >
+                  <Route path="asset-transfers" element={<AssetTransfersPage />} />
+                  <Route path="maintenance" element={<MaintenanceRecordsPage />} />
+                </Route>
+                <Route
+                  element={
+                    <TechnicianCapabilityGuard
+                      anyOf={['reporting_read']}
+                      departmentScoped
+                    />
+                  }
+                >
+                  <Route path="reports" element={<ReportsPage />} />
+                </Route>
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
+                <Route path="*" element={<Navigate to="/technician" replace />} />
               </Route>
 
               <Route

@@ -1,11 +1,24 @@
 import { NavLink } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { env } from '../config/env.js'
-import { NAV_GROUPS, ROLES, getRoleBasePath, normalizeRole } from '../config/navigation.js'
+import {
+  ROLES,
+  getRoleBasePath,
+  getVisibleNavigationGroups,
+  normalizeRole,
+} from '../config/navigation.js'
 
-export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
+export default function Sidebar({
+  role,
+  permissions,
+  departmentId,
+  isOpen,
+  onClose,
+  counts = {},
+}) {
   const normalizedRole = normalizeRole(role)
   const basePath = getRoleBasePath(normalizedRole)
+  const navigationGroups = getVisibleNavigationGroups(role, permissions, departmentId)
 
   return (
     <>
@@ -61,19 +74,14 @@ export default function Sidebar({ role, isOpen, onClose, counts = {} }) {
 
         {/* Navigation Groups */}
         <nav className="min-h-0 flex-1 overflow-y-auto py-3 px-2.5 space-y-5">
-          {NAV_GROUPS.map((group) => {
-            const visibleItems = group.items.filter((item) =>
-              item.roles.includes(normalizedRole)
-            )
-            if (!visibleItems.length) return null
-
+          {navigationGroups.map((group) => {
             return (
               <div key={group.group}>
                 <div className="px-2.5 mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A99B3]">
                   {group.group}
                 </div>
                 <div className="space-y-0.5">
-                  {visibleItems.map((item) => {
+                  {group.items.map((item) => {
                     const Icon = item.icon
                     const label =
                       normalizedRole === ROLES.EMPLOYEE && item.employeeLabel
