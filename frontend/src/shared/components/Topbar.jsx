@@ -9,7 +9,7 @@ import {
   Search,
   Settings,
 } from 'lucide-react'
-import { NAV_GROUPS, getRoleBasePath, normalizeRole } from '../config/navigation.js'
+import { NAV_GROUPS, ROLES, getRoleBasePath, normalizeRole } from '../config/navigation.js'
 
 function getInitials(name = '') {
   return name
@@ -132,7 +132,8 @@ export default function Topbar({
       </div>
 
       {/* Center: Global Search */}
-      <div className="relative flex-1 max-w-md hidden sm:block">
+      {normalizedRole !== ROLES.ADMIN ? (
+        <div className="relative flex-1 max-w-md hidden sm:block">
         <div className="relative">
           <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -148,7 +149,7 @@ export default function Topbar({
           <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#98A2B3] bg-white border border-[#E7EAF0] px-1.5 rounded">
             /
           </kbd>
-        </div>
+          </div>
 
         {/* Search Results Dropdown */}
         {isSearchOpen ? (
@@ -182,6 +183,7 @@ export default function Topbar({
           </div>
         ) : null}
       </div>
+      ) : null}
 
       {/* Right: Notifications & User Account Dropdown */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">

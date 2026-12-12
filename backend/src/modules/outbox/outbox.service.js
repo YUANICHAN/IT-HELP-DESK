@@ -3,6 +3,7 @@ import { User } from "../users/user.model.js";
 import { clockNow } from "../../shared/time/clock.js";
 import { idOf } from "../../shared/validation/commands.js";
 import { OutboxEvent } from "./outboxEvent.model.js";
+import { processOutboxBatch } from "../../workers/outbox.processor.js";
 
 const SAFE_METADATA_FIELDS = new Set([
   "reference",
@@ -14,6 +15,8 @@ const SAFE_METADATA_FIELDS = new Set([
   "assignmentId",
   "custodianId",
 ]);
+
+let activeDrain;
 
 function safeMetadata(input = {}) {
   const result = {};
@@ -120,6 +123,16 @@ export async function enqueueOutboxEvent({
     created.push(outbox);
   }
   return created;
+}
+
+export function processPendingOutboxEvents() {
+  if (!activeDrain) {
+    activeDrain = processOutboxBatch({ workerId: `api-${process.pid}` })
+      .finally(() => {
+        activeDrain = undefined;
+      });
+  }
+  return activeDrain;
 }
 
 export { safeMetadata };

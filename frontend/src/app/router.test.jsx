@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from './router.jsx'
@@ -10,6 +10,233 @@ import { getCsrfToken } from '../shared/api/authIntegration.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 
 describe('application routes', () => {
+  it('shows technician system roles correctly in the administrator directory', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: authFixture({ user: { role: 'ADMINISTRATOR' } }),
+        }),
+      ),
+      http.get('*/api/v1/admin/access-grants/directory', () =>
+        HttpResponse.json({
+          data: {
+            employees: [
+              {
+                id: 'technician-1',
+                displayName: 'IT Support Technician',
+                email: 'technician@example.test',
+                departmentName: 'Information Technology',
+                role: 'TECHNICIAN',
+                status: 'ACTIVE',
+                assignedAssetsCount: 0,
+                openTicketsCount: 0,
+                grants: [],
+              },
+              {
+                id: 'employee-1',
+                displayName: 'Standard Employee',
+                email: 'employee@example.test',
+                departmentName: 'Operations',
+                role: 'EMPLOYEE',
+                status: 'ACTIVE',
+                assignedAssetsCount: 0,
+                openTicketsCount: 0,
+                grants: [],
+              },
+            ],
+            departments: [],
+          },
+        }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/admin/employees' })
+
+    const technicianRow = await screen.findByRole('row', { name: /IT Support Technician/ })
+    const employeeRow = screen.getByRole('row', { name: /Standard Employee/ })
+    expect(within(technicianRow).getByText('Technician')).toBeInTheDocument()
+    expect(within(employeeRow).getByText('Employee')).toBeInTheDocument()
+  })
+
+  it('renders governance telemetry and the administrator audit history', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: authFixture({ user: { role: 'ADMINISTRATOR' } }),
+        }),
+      ),
+      http.get('*/api/v1/admin/overview', () =>
+        HttpResponse.json({
+          data: {
+            overview: {
+              summary: {
+                accounts: { ACTIVE: 1, INVITED: 0, DISABLED: 0 },
+                roleCounts: { EMPLOYEE: 1, TECHNICIAN: 0, ADMINISTRATOR: 1 },
+                activeRoleCounts: { EMPLOYEE: 1, TECHNICIAN: 0, ADMINISTRATOR: 1 },
+                health: { status: 'ok' },
+              },
+              departmentReadiness: [{
+                id: 'department-1',
+                code: 'OPS',
+                name: 'Operations',
+                activeUserCount: 1,
+                activeSupportTechnicianCount: 0,
+                hasApprover: false,
+                hasTicketTriage: false,
+                hasDepartmentSupervisor: false,
+                activeLocationCount: 1,
+              }],
+              telemetry: {
+                outbox: { pending: 2, failed: 1, deliveredLast24Hours: 3 },
+                activeSessions: 1,
+                roleCounts: { EMPLOYEE: 1, TECHNICIAN: 0, ADMINISTRATOR: 1 },
+                activeRoleCounts: { EMPLOYEE: 1, TECHNICIAN: 0, ADMINISTRATOR: 1 },
+                mustChangePasswordCount: 0,
+              },
+            },
+          },
+        }),
+      ),
+      http.get('*/api/v1/admin/audit-logs', () =>
+        HttpResponse.json({
+          data: {
+            audit: {
+              events: [{
+                id: 'audit-1',
+                occurredAt: '2026-12-11T12:00:00.000Z',
+                category: 'AUTH',
+                eventType: 'LOGIN',
+                outcome: 'SUCCESS',
+                actor: {
+                  id: 'admin-1',
+                  displayName: 'Synthetic Administrator',
+                  department: { id: 'department-1', name: 'Operations' },
+                },
+                targetUser: null,
+                targetDepartment: null,
+                ipAddress: '192.0.2.1',
+              }],
+              pagination: { page: 1, limit: 25, total: 1, pages: 1 },
+            },
+          },
+        }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/admin/overview' })
+
+    expect(await screen.findByRole('heading', {
+      name: 'System Governance & Health Overview',
+    })).toBeInTheDocument()
+    expect(screen.getByText('Department Readiness & Approver Coverage')).toBeInTheDocument()
+    expect(screen.getByText('Outbox Queue, Active Sessions & Role Distribution')).toBeInTheDocument()
+    expect(await screen.findByText('Synthetic Administrator')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('link', { name: 'View Full Audit History' }))
+    expect(await screen.findByRole('heading', { name: 'Audit & Activity Logs' })).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Filter audit category' })).toBeInTheDocument()
+    expect(await screen.findByText('192.0.2.1')).toBeInTheDocument()
+  })
+
+  it.each([
+    '/admin/tickets',
+    '/admin/tickets/sample-id',
+    '/admin/my-tickets',
+    '/admin/submit-request',
+    '/admin/assets',
+    '/admin/assets/sample-tag',
+    '/admin/assigned-assets',
+    '/admin/asset-transfers',
+    '/admin/maintenance',
+    '/admin/reports',
+    '/technician/tickets',
+  ])(
+    'redirects an administrator away from operational route %s before fetching operational data',
+    async (route) => {
+      let operationalRequestMade = false
+      server.use(
+        http.get('*/api/v1/auth/me', () =>
+          HttpResponse.json({
+            data: authFixture({ user: { role: 'ADMINISTRATOR' } }),
+          }),
+        ),
+        http.get('*/api/v1/dashboard', () =>
+          HttpResponse.json({
+            data: {
+              dashboard: {
+                sections: {
+                  administration: {
+                    accounts: {},
+                    configurationIssues: {},
+                    health: { status: 'healthy' },
+                  },
+                },
+              },
+            },
+          }),
+        ),
+        http.get('*/api/v1/admin/overview', () =>
+          HttpResponse.json({
+            data: {
+              overview: {
+                summary: { accounts: {}, health: { status: 'ok' } },
+                departmentReadiness: [],
+                telemetry: {},
+              },
+            },
+          }),
+        ),
+        http.get('*/api/v1/admin/audit-logs', () =>
+          HttpResponse.json({
+            data: { audit: { events: [], pagination: { page: 1, limit: 8, total: 0, pages: 0 } } },
+          }),
+        ),
+        http.get('*/api/v1/tickets', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { tickets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/tickets/:ticketId', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { ticket: {} } })
+        }),
+        http.get('*/api/v1/tickets/:ticketId/comments', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { comments: [] } })
+        }),
+        http.get('*/api/v1/queue', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { tickets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/assets', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { assets: [], pagination: {} } })
+        }),
+        http.get('*/api/v1/assets/selectable', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { assets: [] } })
+        }),
+        http.get('*/api/v1/catalog', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { items: [] } })
+        }),
+        http.get('*/api/v1/reports/overview', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: { report: {} } })
+        }),
+        http.get('*/api/v1/*', () => {
+          operationalRequestMade = true
+          return HttpResponse.json({ data: {} })
+        }),
+      )
+
+      renderWithProviders(<AppRoutes />, { route })
+
+      expect(
+        await screen.findByRole('heading', { name: 'System Governance & Health Overview' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByPlaceholderText(/search tickets/i)).not.toBeInTheDocument()
+      expect(operationalRequestMade).toBe(false)
+    },
+  )
+
   it('renders the technician overview under its role route', async () => {
     server.use(
       http.get('*/api/v1/auth/me', () =>
@@ -21,6 +248,23 @@ describe('application routes', () => {
     renderWithProviders(<AppRoutes />, { route: '/technician/overview' })
 
     expect(await screen.findByText('Authenticated foundation')).toBeInTheDocument()
+  })
+
+  it('allows technicians to open reports in their workspace', async () => {
+    server.use(
+      http.get('*/api/v1/auth/me', () =>
+        HttpResponse.json({
+          data: authFixture({ user: { role: 'TECHNICIAN' } }),
+        }),
+      ),
+      http.get('*/api/v1/reports/overview', () =>
+        HttpResponse.json({ data: { report: {} } }),
+      ),
+    )
+    renderWithProviders(<AppRoutes />, { route: '/technician/reports' })
+
+    expect(await screen.findByRole('heading', { name: 'Reports & Analytics' }))
+      .toBeInTheDocument()
   })
 
   it('loads the catalog before querying selectable assets', async () => {

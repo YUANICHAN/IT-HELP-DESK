@@ -27,9 +27,9 @@ function roleBadgeStyle(role) {
       cls: 'bg-blue-50 text-[#2563EB] border-blue-200',
     }
   }
-  if (norm === ROLES.IT_STAFF) {
+  if (norm === ROLES.TECHNICIAN) {
     return {
-      label: 'IT Staff',
+      label: 'Technician',
       cls: 'bg-indigo-50 text-indigo-700 border-indigo-200',
     }
   }

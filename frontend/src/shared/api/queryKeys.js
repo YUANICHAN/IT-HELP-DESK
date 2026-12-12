@@ -164,9 +164,11 @@ export const reportKeys = Object.freeze({
 
 export const adminKeys = Object.freeze({
   all: ['admin'],
+  overview: () => ['admin', 'overview'],
   accessGrants: () => ['admin', 'access-grants'],
   audits: () => ['admin', 'audit'],
   audit: (filters) => ['admin', 'audit', filtersKey(filters)],
+  auditLogs: (filters) => ['admin', 'audit-logs', filtersKey(filters)],
   health: () => ['admin', 'health'],
 })
 

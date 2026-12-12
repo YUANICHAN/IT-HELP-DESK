@@ -43,6 +43,7 @@ import {
   serializeTicket,
 } from "./ticket.serializer.js";
 import { clockNow } from "../../shared/time/clock.js";
+import { processPendingOutboxEvents } from "../outbox/outbox.service.js";
 
 function validObjectId(value) {
   return mongoose.isObjectIdOrHexString(value);
@@ -336,6 +337,10 @@ export async function createTicket({ authentication, input, idempotencyKey, meta
   } catch (error) {
     return recoverConcurrentReplay(authentication, operation, idempotencyKey, digest, error);
   }
+
+  processPendingOutboxEvents().catch((err) => {
+    console.error("Outbox drain error:", err.message);
+  });
 
   const ticket = await accessibleTicket(authentication, ticketId);
   return { ticket: serializeTicket(authentication, ticket), status: 201, replayed: false };

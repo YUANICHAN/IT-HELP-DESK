@@ -11,11 +11,16 @@ import RequireAuth from '../features/auth/RequireAuth.jsx'
 import RequirePasswordChangeComplete from '../features/auth/RequirePasswordChangeComplete.jsx'
 import AuthProvider from '../features/auth/AuthProvider.jsx'
 import { useAuth } from '../features/auth/useAuth.js'
-import { getRoleBasePath } from '../shared/config/navigation.js'
+import {
+  getRoleBasePath,
+  normalizeRole,
+  ROLES,
+} from '../shared/config/navigation.js'
 import Spinner from '../shared/components/Spinner.jsx'
 import { routeMeta } from './routeMeta.js'
 
 import AdminOverviewPage from '../pages/admin/AdminOverviewPage.jsx'
+import AdminAuditLogsPage from '../pages/admin/AdminAuditLogsPage.jsx'
 import TicketsListPage from '../pages/TicketsListPage.jsx'
 import TicketDetailsPage from '../pages/TicketDetailsPage.jsx'
 import SubmitRequestPage from '../pages/SubmitRequestPage.jsx'
@@ -53,6 +58,14 @@ function RoleHomeRedirect() {
   const { user } = useAuth()
   const basePath = getRoleBasePath(user?.role)
   return <Navigate to={`${basePath}/overview`} replace />
+}
+
+function RoleWorkspaceGuard({ role }) {
+  const { user } = useAuth()
+  if (normalizeRole(user?.role) !== role) {
+    return <Navigate to={`${getRoleBasePath(user?.role)}/overview`} replace />
+  }
+  return <Outlet />
 }
 
 export function AppRoutes() {
@@ -99,25 +112,23 @@ export function AppRoutes() {
               <Route path={routeMeta.security.path} element={<SecurityPage />} />
 
               {/* Administrator Routes (/admin/...) */}
-              <Route path="/admin">
+              <Route
+                path="/admin"
+                element={<RoleWorkspaceGuard role={ROLES.ADMIN} />}
+              >
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<AdminOverviewPage />} />
+                <Route path="audit-logs" element={<AdminAuditLogsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
-                <Route path="tickets" element={<TicketsListPage />} />
-                <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
-                <Route path="my-tickets" element={<TicketsListPage onlyAssignedToMe />} />
-                <Route path="submit-request" element={<SubmitRequestPage />} />
-                <Route path="assets" element={<AllAssetsPage />} />
-                <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
-                <Route path="assigned-assets" element={<AssignedAssetsPage />} />
-                <Route path="asset-transfers" element={<AssetTransfersPage />} />
-                <Route path="maintenance" element={<MaintenanceRecordsPage />} />
                 <Route path="employees" element={<EmployeesPage />} />
-                <Route path="reports" element={<ReportsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="*" element={<Navigate to="/admin/overview" replace />} />
               </Route>
 
-              <Route path="/technician">
+              <Route
+                path="/technician"
+                element={<RoleWorkspaceGuard role={ROLES.TECHNICIAN} />}
+              >
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<TechnicianOverviewPage />} />
                 <Route path="tickets" element={<TicketsListPage />} />
@@ -130,11 +141,15 @@ export function AppRoutes() {
                 <Route path="asset-transfers" element={<AssetTransfersPage />} />
                 <Route path="maintenance" element={<MaintenanceRecordsPage />} />
                 <Route path="employees" element={<EmployeesPage />} />
+                <Route path="reports" element={<ReportsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
               </Route>
 
-              <Route path="/employee">
+              <Route
+                path="/employee"
+                element={<RoleWorkspaceGuard role={ROLES.EMPLOYEE} />}
+              >
                 <Route index element={<Navigate to="overview" replace />} />
                 <Route path="overview" element={<EmployeeOverviewPage />} />
                 <Route path="tickets" element={<TicketsListPage />} />

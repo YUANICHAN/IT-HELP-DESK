@@ -12,6 +12,7 @@ import { Location } from "../src/modules/organization/location.model.js";
 import { Department } from "../src/modules/organization/department.model.js";
 import { Organization } from "../src/modules/organization/organization.model.js";
 import { OutboxEvent } from "../src/modules/outbox/outboxEvent.model.js";
+import { processPendingOutboxEvents } from "../src/modules/outbox/outbox.service.js";
 import { BusinessCalendar } from "../src/modules/service-levels/businessCalendar.model.js";
 import { SlaCycle } from "../src/modules/service-levels/slaCycle.model.js";
 import { SlaPolicy } from "../src/modules/service-levels/slaPolicy.model.js";
@@ -488,7 +489,14 @@ test("first ticket workflow HTTP integration", async (context) => {
       assert.equal(Object.hasOwn(stored, "dueAt"), false);
       assert.equal(await SlaCycle.countDocuments({ ticket: stored._id }), 1);
       assert.equal(await TicketEvent.countDocuments({ ticket: stored._id, type: "CREATED" }), 1);
-      assert.equal(await OutboxEvent.countDocuments({ aggregateId: stored._id, status: "PENDING" }), 2);
+      await processPendingOutboxEvents();
+      assert.equal(
+        await OutboxEvent.countDocuments({
+          aggregateId: stored._id,
+          status: { $in: ["DELIVERED", "SUPPRESSED"] },
+        }),
+        2,
+      );
       assert.equal(await AuthenticationAudit.countDocuments({ ticket: stored._id, eventType: "TICKET_CREATED" }), 1);
     });
 

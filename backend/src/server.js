@@ -4,15 +4,32 @@ import {
   connectDatabase,
   disconnectDatabase,
 } from "./config/database.js";
+import { processPendingOutboxEvents } from "./modules/outbox/outbox.service.js";
 
 let server;
+let outboxTimer;
+let outboxDrain;
 let shuttingDown = false;
+
+function drainOutbox(errorMessage) {
+  if (!outboxDrain) {
+    outboxDrain = processPendingOutboxEvents()
+      .catch((error) => {
+        console.error(errorMessage, error.message);
+      })
+      .finally(() => {
+        outboxDrain = undefined;
+      });
+  }
+  return outboxDrain;
+}
 
 async function shutdown(signal) {
   if (shuttingDown) return;
   shuttingDown = true;
 
   console.log(`\n${signal}: shutting down.`);
+  if (outboxTimer) clearInterval(outboxTimer);
 
   const timeout = setTimeout(() => {
     console.error("Shutdown timed out.");
@@ -31,6 +48,7 @@ async function shutdown(signal) {
       });
     }
 
+    await drainOutbox("Shutdown outbox drain failed:");
     await disconnectDatabase();
     clearTimeout(timeout);
     process.exit(0);
@@ -44,6 +62,12 @@ async function startServer() {
   try {
     await connectDatabase();
 
+    await drainOutbox("Initial outbox drain failed:");
+    outboxTimer = setInterval(() => {
+      void drainOutbox("Outbox poll failed:");
+    }, 5000);
+    outboxTimer.unref();
+
     server = app.listen(env.port, env.host, () => {
       console.log(`API running at http://${env.host}:${env.port}`);
       console.log(
@@ -53,8 +77,10 @@ async function startServer() {
 
     server.on("error", async (error) => {
       console.error("HTTP server failed:", error.message);
+      if (outboxTimer) clearInterval(outboxTimer);
 
       try {
+        if (outboxDrain) await outboxDrain;
         await disconnectDatabase();
       } finally {
         process.exit(1);

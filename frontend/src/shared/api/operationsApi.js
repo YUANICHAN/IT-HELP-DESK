@@ -56,3 +56,14 @@ export async function fetchReports(query = {}, { signal } = {}) {
 export async function fetchDirectory({ signal } = {}) {
   return httpClient.get('/admin/access-grants/directory', { signal })
 }
+
+/* Administrator Governance */
+export async function fetchAdminOverview({ signal } = {}) {
+  const data = await httpClient.get('/admin/overview', { signal })
+  return data.overview
+}
+
+export async function fetchAdminAuditLogs(query = {}, { signal } = {}) {
+  const data = await httpClient.get('/admin/audit-logs', { query, signal })
+  return data.audit
+}
