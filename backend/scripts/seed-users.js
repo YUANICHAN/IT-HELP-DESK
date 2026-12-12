@@ -65,28 +65,6 @@ const SEED_USERS = Object.freeze([
     capabilities: [],
   },
   {
-    email: "supervisor@deskflow.local",
-    displayName: "IT Triage Lead",
-    role: "TECHNICIAN",
-    departmentCode: "IT",
-    employeeNumber: "EMP-0002",
-    phone: "+63-900-000-0002",
-    capabilities: [
-      { capability: "department_supervise", departmentCode: "IT" },
-      { capability: "ticket_triage", departmentCode: null },
-      { capability: "asset_manage", departmentCode: null },
-    ],
-  },
-  {
-    email: "ops.supervisor@deskflow.local",
-    displayName: "Operations Approver",
-    role: "TECHNICIAN",
-    departmentCode: "OPS",
-    employeeNumber: "EMP-0003",
-    phone: "+63-900-000-0003",
-    capabilities: [{ capability: "department_supervise", departmentCode: "OPS" }],
-  },
-  {
     email: "technician@deskflow.local",
     displayName: "IT Support Technician",
     role: "TECHNICIAN",

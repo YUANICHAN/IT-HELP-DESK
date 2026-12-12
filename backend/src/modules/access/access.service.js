@@ -13,6 +13,7 @@ import {
   CAPABILITY_RULES,
 } from "./accessGrant.model.js";
 
+
 function validateObjectId(value, code, message) {
   if (!mongoose.isObjectIdOrHexString(value)) {
     throw new AppError(400, code, message);

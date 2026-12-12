@@ -38,6 +38,7 @@ export default function Topbar({
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isNotifOpen, setIsNotifOpen] = useState(false)
   const [isAccountOpen, setIsAccountOpen] = useState(false)
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null)
 
   const searchInputRef = useRef(null)
   const containerRef = useRef(null)
@@ -102,6 +103,7 @@ export default function Topbar({
 
   const unreadCount = notifications.filter((n) => !n.read).length
   const displayName = user?.displayName || user?.name || ''
+  const avatarUrl = user?.avatarUrl && user.avatarUrl !== failedAvatarUrl ? user.avatarUrl : ''
 
   return (
     <header
@@ -134,55 +136,55 @@ export default function Topbar({
       {/* Center: Global Search */}
       {normalizedRole !== ROLES.ADMIN ? (
         <div className="relative flex-1 max-w-md hidden sm:block">
-        <div className="relative">
-          <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onChange={(e) => handleSearchChange(e.target.value)}
-            onFocus={() => searchQuery.trim() && setIsSearchOpen(true)}
-            placeholder="Search tickets (TCK-...), assets (AST-...), or staff..."
-            autoComplete="off"
-            className="w-full h-8 pl-9 pr-10 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#172033] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#2563EB] focus:outline-none transition-colors"
-          />
-          <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#98A2B3] bg-white border border-[#E7EAF0] px-1.5 rounded">
-            /
-          </kbd>
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              ref={searchInputRef}
+              type="text"
+              value={searchQuery}
+              onChange={(e) => handleSearchChange(e.target.value)}
+              onFocus={() => searchQuery.trim() && setIsSearchOpen(true)}
+              placeholder="Search tickets (TCK-...), assets (AST-...), or staff..."
+              autoComplete="off"
+              className="w-full h-8 pl-9 pr-10 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#172033] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#2563EB] focus:outline-none transition-colors"
+            />
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#98A2B3] bg-white border border-[#E7EAF0] px-1.5 rounded">
+              /
+            </kbd>
           </div>
 
-        {/* Search Results Dropdown */}
-        {isSearchOpen ? (
-          <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg max-h-80 overflow-y-auto z-50 divide-y divide-[#E7EAF0]">
-            {searchResults.length === 0 ? (
-              <div className="p-4 text-xs text-[#667085] text-center">
-                No matching records found for &ldquo;<strong>{searchQuery}</strong>&rdquo;.
-              </div>
-            ) : (
-              searchResults.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setIsSearchOpen(false)
-                    setSearchQuery('')
-                    if (item.to) navigate(item.to)
-                  }}
-                  className="w-full text-left px-3 py-2 hover:bg-[#F6F8FB] flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <span className="text-xs font-semibold text-[#2563EB] tabular-nums mr-1.5">
-                      {item.code}
-                    </span>
-                    <span className="text-xs text-[#172033] truncate">{item.title}</span>
-                  </div>
-                  <span className="text-[11px] text-[#667085] shrink-0">{item.type}</span>
-                </button>
-              ))
-            )}
-          </div>
-        ) : null}
-      </div>
+          {/* Search Results Dropdown */}
+          {isSearchOpen ? (
+            <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg max-h-80 overflow-y-auto z-50 divide-y divide-[#E7EAF0]">
+              {searchResults.length === 0 ? (
+                <div className="p-4 text-xs text-[#667085] text-center">
+                  No matching records found for &ldquo;<strong>{searchQuery}</strong>&rdquo;.
+                </div>
+              ) : (
+                searchResults.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setIsSearchOpen(false)
+                      setSearchQuery('')
+                      if (item.to) navigate(item.to)
+                    }}
+                    className="w-full text-left px-3 py-2 hover:bg-[#F6F8FB] flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold text-[#2563EB] tabular-nums mr-1.5">
+                        {item.code}
+                      </span>
+                      <span className="text-xs text-[#172033] truncate">{item.title}</span>
+                    </div>
+                    <span className="text-[11px] text-[#667085] shrink-0">{item.type}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {/* Right: Notifications & User Account Dropdown */}
@@ -279,9 +281,18 @@ export default function Topbar({
             }}
             className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-[6px] hover:bg-slate-100 border border-transparent hover:border-[#E7EAF0] transition-colors"
           >
-            <div className="w-7 h-7 rounded-[6px] bg-slate-800 text-white text-xs font-semibold flex items-center justify-center">
-              {getInitials(displayName)}
-            </div>
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={displayName || 'User'}
+                onError={() => setFailedAvatarUrl(avatarUrl)}
+                className="w-7 h-7 rounded-[6px] object-cover border border-[#E7EAF0] shrink-0"
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-[6px] bg-slate-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                {getInitials(displayName)}
+              </div>
+            )}
             <div className="hidden md:block text-left leading-tight">
               <div className="text-xs font-semibold text-[#172033]">
                 {displayName || 'User'}
@@ -293,12 +304,26 @@ export default function Topbar({
 
           {isAccountOpen ? (
             <div className="absolute right-0 mt-2 w-56 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg z-50 py-1.5">
-              <div className="px-3.5 py-2 border-b border-[#E7EAF0]">
-                <div className="text-xs font-semibold text-[#172033] truncate">
-                  {displayName || 'Authenticated User'}
-                </div>
-                <div className="text-[11px] text-[#667085] truncate">
-                  {user?.email || ''}
+              <div className="px-3.5 py-2 border-b border-[#E7EAF0] flex items-center gap-2.5">
+                {avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt={displayName || 'User'}
+                    onError={() => setFailedAvatarUrl(avatarUrl)}
+                    className="w-8 h-8 rounded-[6px] object-cover border border-[#E7EAF0] shrink-0"
+                  />
+                ) : (
+                  <div className="w-8 h-8 rounded-[6px] bg-slate-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                    {getInitials(displayName)}
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-[#172033] truncate">
+                    {displayName || 'Authenticated User'}
+                  </div>
+                  <div className="text-[11px] text-[#667085] truncate">
+                    {user?.email || ''}
+                  </div>
                 </div>
               </div>
 

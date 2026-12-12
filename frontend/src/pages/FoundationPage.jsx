@@ -32,11 +32,11 @@ export default function FoundationPage() {
   const [signingOut, setSigningOut] = useState(false)
 
   async function handleLogout() {
-    const confirmation = await confirmLogout({
+    const confirmed = await confirmLogout({
       displayName: auth.user?.displayName,
       role: auth.user?.role,
     })
-    if (!confirmation.isConfirmed) return
+    if (!confirmed) return
 
     setSigningOut(true)
     await auth.logout()

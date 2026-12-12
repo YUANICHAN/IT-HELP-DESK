@@ -16,6 +16,7 @@ import auditRoutes from "./modules/audit/audit.routes.js";
 import { AppError } from "./shared/errors/app-error.js";
 import catalogRoutes from "./modules/catalog/catalog.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
+import profileRoutes, { AVATARS_DIR } from "./modules/users/profile.routes.js";
 
 const app = express();
 
@@ -32,6 +33,19 @@ app.use((req, res, next) => {
 
 app.use(credentialedCors);
 app.use(validateOrigin);
+
+app.use(
+  "/uploads/avatars",
+  express.static(AVATARS_DIR, {
+    maxAge: "7d",
+    immutable: true,
+    setHeaders: (res) => {
+      res.setHeader("X-Content-Type-Options", "nosniff");
+    },
+  }),
+);
+
+app.use("/api/v1/users", profileRoutes);
 app.use(express.json({ limit: "100kb" }));
 
 app.get("/api/v1/health", (req, res) => {
@@ -52,7 +66,7 @@ app.get("/api/v1/health", (req, res) => {
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin/access-grants", accessRoutes);
 app.use("/api/v1/admin", adminRoutes);
-app.use("/api/v1/catalog", catalogRoutes);  
+app.use("/api/v1/catalog", catalogRoutes);
 app.use("/api/v1/tickets", ticketRoutes);
 app.use("/api/v1/queue", queueRouter);
 app.use("/api/v1/assets", assetRoutes);

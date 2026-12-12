@@ -78,6 +78,13 @@ const userSchema = new Schema(
       default: undefined,
       set: optionalTrimmedValue,
     },
+    avatarUrl: {
+      type: String,
+      trim: true,
+      maxlength: [500, "Avatar URL cannot exceed 500 characters."],
+      default: undefined,
+      set: optionalTrimmedValue,
+    },
     passwordHash: {
       type: String,
       select: false,

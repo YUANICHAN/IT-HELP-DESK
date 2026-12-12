@@ -11,11 +11,11 @@ function escapeHtml(value) {
   })[character])
 }
 
-export function confirmLogout({ displayName, role } = {}) {
+export async function confirmLogout({ displayName, role } = {}) {
   const safeDisplayName = escapeHtml(displayName || 'Signed-in user')
   const safeRole = escapeHtml(role || 'User')
 
-  return Swal.fire({
+  const result = await Swal.fire({
     width: 440,
     backdrop: 'rgba(15, 23, 42, 0.45)',
     buttonsStyling: false,
@@ -51,6 +51,8 @@ export function confirmLogout({ displayName, role } = {}) {
     confirmButtonText: 'Sign Out',
     cancelButtonText: 'Cancel',
   })
+
+  return Boolean(result?.isConfirmed)
 }
 
 export function showLogoutToast() {

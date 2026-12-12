@@ -11,11 +11,11 @@ export default function AppLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
 
   async function handleSignOut() {
-    const confirmation = await confirmLogout({
+    const confirmed = await confirmLogout({
       displayName: auth.user?.displayName,
       role: auth.user?.role,
     })
-    if (!confirmation.isConfirmed) return
+    if (!confirmed) return
 
     if (auth.logout) {
       await auth.logout()

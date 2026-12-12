@@ -19,6 +19,41 @@ const CAPABILITIES = [
   'asset_manage',
 ]
 
+function getInitials(name = '') {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() || '')
+      .join('') || 'U'
+  )
+}
+
+function EmployeeAvatar({ name, avatarUrl, size = 'w-8 h-8' }) {
+  const [failedUrl, setFailedUrl] = useState(null)
+  const validUrl = avatarUrl && avatarUrl !== failedUrl ? avatarUrl : ''
+
+  if (validUrl) {
+    return (
+      <img
+        src={validUrl}
+        alt={name || 'Employee'}
+        onError={() => setFailedUrl(validUrl)}
+        className={`${size} rounded-[6px] object-cover border border-[#E7EAF0] shrink-0`}
+      />
+    )
+  }
+
+  return (
+    <div
+      className={`${size} rounded-[6px] bg-slate-800 text-white text-[11px] font-semibold flex items-center justify-center shrink-0`}
+    >
+      {getInitials(name)}
+    </div>
+  )
+}
+
 function roleBadgeStyle(role) {
   const norm = normalizeRole(role)
   if (norm === ROLES.ADMIN) {
@@ -222,12 +257,20 @@ export default function EmployeesPage() {
                       return (
                         <tr key={emp.id} className="hover:bg-slate-50/90 transition-colors">
                           <td className="py-2.5 px-3.5 whitespace-nowrap">
-                            <div className="font-semibold text-[#172033]">
-                              {emp.displayName}
-                            </div>
-                            <div className="text-[11px] text-[#667085]">
-                              {emp.title ? `${emp.title} · ` : ''}
-                              {emp.email}
+                            <div className="flex items-center gap-2.5">
+                              <EmployeeAvatar
+                                name={emp.displayName}
+                                avatarUrl={emp.avatarUrl}
+                              />
+                              <div className="min-w-0">
+                                <div className="font-semibold text-[#172033]">
+                                  {emp.displayName}
+                                </div>
+                                <div className="text-[11px] text-[#667085]">
+                                  {emp.title ? `${emp.title} · ` : ''}
+                                  {emp.email}
+                                </div>
+                              </div>
                             </div>
                           </td>
                           <td className="py-2.5 px-3.5 text-[#172033] whitespace-nowrap">
@@ -341,8 +384,9 @@ export default function EmployeesPage() {
                           </span>
                           <span className="text-[#667085] ml-2">
                             (
-                            {departments.find((d) => d.id === g.departmentId)?.name ||
-                              'Organization-Wide'}
+                            {departments.find(
+                              (d) => d.id === (g.scope?.department?.id || g.departmentId),
+                            )?.name || 'Organization-Wide'}
                             )
                           </span>
                         </div>

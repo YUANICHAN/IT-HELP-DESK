@@ -154,6 +154,7 @@ export const authenticate = asyncHandler(async (req, res, next) => {
       email: user.email,
       employeeNumber: user.employeeNumber,
       phone: user.phone,
+      avatarUrl: user.avatarUrl || null,
       role: user.role,
       accountStatus: user.accountStatus,
       mustChangePassword: user.mustChangePassword,

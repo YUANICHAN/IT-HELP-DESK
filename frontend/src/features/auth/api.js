@@ -58,3 +58,31 @@ export async function listSessions({ signal } = {}) {
 export async function revokeSession(sessionId, { signal } = {}) {
   return httpClient.delete(sessionPath(sessionId), { signal })
 }
+
+export async function updateMyProfile(payload, { signal } = {}) {
+  return httpClient.patch('/users/me/profile', {
+    serializedBody: serializeJsonBody(payload),
+    signal,
+  })
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result || ''))
+    reader.onerror = () => reject(new Error('Could not read the selected image file.'))
+    reader.readAsDataURL(file)
+  })
+}
+
+export async function uploadMyAvatar(file, { signal } = {}) {
+  const dataUrl = await fileToDataUrl(file)
+  return httpClient.post('/users/me/avatar', {
+    serializedBody: serializeJsonBody({ dataUrl }),
+    signal,
+  })
+}
+
+export async function removeMyAvatar({ signal } = {}) {
+  return httpClient.delete('/users/me/avatar', { signal })
+}

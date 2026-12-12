@@ -1,30 +1,171 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowLeft, KeyRound, Laptop, LogOut, ShieldCheck } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  ArrowLeft,
+  Camera,
+  KeyRound,
+  Laptop,
+  LogOut,
+  RotateCcw,
+  ShieldCheck,
+  Trash2,
+  UserRound,
+} from 'lucide-react'
 import ChangePasswordForm from '../features/auth/ChangePasswordForm.jsx'
 import SessionList from '../features/auth/SessionList.jsx'
+import {
+  removeMyAvatar,
+  updateMyProfile,
+  uploadMyAvatar,
+} from '../features/auth/api.js'
 import { useAuth } from '../features/auth/useAuth.js'
+import { authKeys } from '../shared/api/queryKeys.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { useToast } from '../shared/feedback/useToast.js'
 import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
-import { useNavigate } from 'react-router-dom'
+
+const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024
 
 export default function SecurityPage() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const { showToast } = useToast()
-  const [signingOut, setSigningOut] = useState(false)
+  const fileInputRef = useRef(null)
 
   const normalizedRole = normalizeRole(auth.user?.role)
   const basePath = getRoleBasePath(normalizedRole)
   const displayName = auth.user?.displayName || auth.user?.name || 'User'
   const email = auth.user?.email || 'Signed-in corporate account'
+  const departmentName = auth.identity?.department?.name || 'Assigned Department'
+  const savedAvatarUrl = auth.user?.avatarUrl || ''
+
+  const [signingOut, setSigningOut] = useState(false)
+  const [nameInput, setNameInput] = useState(displayName)
+  const [phoneInput, setPhoneInput] = useState(auth.user?.phone || '')
+
+  const [pendingAvatarFile, setPendingAvatarFile] = useState(null)
+  const [pendingPreviewUrl, setPendingPreviewUrl] = useState('')
+  const [pendingRemoveAvatar, setPendingRemoveAvatar] = useState(false)
+
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [profileError, setProfileError] = useState('')
+
+  useEffect(() => {
+    if (!pendingAvatarFile) {
+      setPendingPreviewUrl('')
+      return undefined
+    }
+    const objectUrl = URL.createObjectURL(pendingAvatarFile)
+    setPendingPreviewUrl(objectUrl)
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [pendingAvatarFile])
+
   const initials = displayName
     .split(' ')
     .map((part) => part[0])
     .join('')
     .slice(0, 2)
     .toUpperCase()
+
+  const effectivePreviewUrl = pendingRemoveAvatar
+    ? ''
+    : pendingPreviewUrl || savedAvatarUrl
+
+  const hasUnsavedChanges =
+    Boolean(pendingAvatarFile) ||
+    pendingRemoveAvatar ||
+    nameInput.trim() !== displayName ||
+    (phoneInput.trim() || '') !== (auth.user?.phone || '')
+
+  function handleSelectAvatarFile(e) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+
+    setProfileError('')
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setProfileError('Please choose a JPEG, PNG, or WebP image.')
+      return
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setProfileError('Image must be 2 MB or smaller.')
+      return
+    }
+
+    setPendingRemoveAvatar(false)
+    setPendingAvatarFile(file)
+  }
+
+  function handleStageRemoveAvatar() {
+    setProfileError('')
+    if (pendingAvatarFile) {
+      setPendingAvatarFile(null)
+    } else if (savedAvatarUrl) {
+      setPendingRemoveAvatar(true)
+    }
+  }
+
+  function handleDiscardPhotoChanges() {
+    setProfileError('')
+    setPendingAvatarFile(null)
+    setPendingRemoveAvatar(false)
+  }
+
+  async function handleProfileSubmit(e) {
+    e.preventDefault()
+    setProfileError('')
+    const trimmedName = nameInput.trim()
+    if (trimmedName.length < 2) {
+      setProfileError('Display name must be at least 2 characters.')
+      return
+    }
+
+    setSavingProfile(true)
+    try {
+      let latestAvatarUrl = savedAvatarUrl || null
+
+      if (pendingAvatarFile) {
+        const uploadRes = await uploadMyAvatar(pendingAvatarFile)
+        latestAvatarUrl =
+          uploadRes?.data?.avatarUrl || uploadRes?.avatarUrl || latestAvatarUrl
+      } else if (pendingRemoveAvatar && savedAvatarUrl) {
+        await removeMyAvatar()
+        latestAvatarUrl = null
+      }
+
+      const profileRes = await updateMyProfile({
+        displayName: trimmedName,
+        phone: phoneInput.trim() || null,
+      })
+      const updatedUser = profileRes?.data?.user || profileRes?.user
+
+      queryClient.setQueryData(authKeys.me(), (prev) => {
+        if (!prev) return prev
+        return {
+          ...prev,
+          user: {
+            ...prev.user,
+            ...(updatedUser || {}),
+            displayName: trimmedName,
+            phone: phoneInput.trim() || undefined,
+            avatarUrl: latestAvatarUrl,
+          },
+        }
+      })
+      await queryClient.invalidateQueries({ queryKey: authKeys.me() })
+
+      setPendingAvatarFile(null)
+      setPendingRemoveAvatar(false)
+      showToast('Profile changes saved.')
+    } catch (err) {
+      setProfileError(err?.message || 'Could not save profile changes.')
+    } finally {
+      setSavingProfile(false)
+    }
+  }
 
   async function handlePasswordChanged(identity) {
     await auth.establishSession(identity)
@@ -41,11 +182,11 @@ export default function SecurityPage() {
   }
 
   async function handleLogout() {
-    const confirmation = await confirmLogout({
+    const confirmed = await confirmLogout({
       displayName: auth.user?.displayName,
       role: auth.user?.role,
     })
-    if (!confirmation.isConfirmed) return
+    if (!confirmed) return
 
     setSigningOut(true)
     await auth.logout()
@@ -62,7 +203,7 @@ export default function SecurityPage() {
             Account &amp; Security Settings
           </h1>
           <p className="text-xs text-[#667085] mt-0.5">
-            Manage your authentication credentials, password policy compliance, and active device sessions.
+            Manage your profile details, authentication credentials, and active device sessions.
           </p>
         </div>
 
@@ -87,36 +228,186 @@ export default function SecurityPage() {
         </div>
       </div>
 
-      {/* 2. Signed-In Identity Summary Strip */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-4 mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-[6px] bg-[#151F2E] text-white text-xs font-semibold flex items-center justify-center shrink-0">
-            {initials || 'LF'}
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-sm font-semibold text-[#172033]">{displayName}</span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-blue-50 text-[#2563EB] border border-blue-200">
-                <ShieldCheck className="w-3 h-3" />
-                {normalizedRole}
-              </span>
+      {/* 3. Profile Information & Photo Card */}
+      <section
+        aria-labelledby="profile-section-title"
+        className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden mb-5"
+      >
+        <div className="px-4 py-3.5 border-b border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between gap-2.5">
+          <div className="flex items-start gap-2.5">
+            <div className="w-7 h-7 rounded-[6px] bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+              <UserRound className="w-3.5 h-3.5" />
             </div>
-            <p className="text-xs text-[#667085] mt-0.5">{email}</p>
+            <div>
+              <h2 id="profile-section-title" className="text-sm font-semibold text-[#172033]">
+                Profile Information
+              </h2>
+              <p className="text-xs text-[#667085] mt-0.5">
+                Preview your new photo and update your display details, then click Save Profile.
+              </p>
+            </div>
           </div>
+
+          {pendingAvatarFile || pendingRemoveAvatar ? (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+              Unsaved photo preview
+            </span>
+          ) : null}
         </div>
 
-        <div className="text-[11px] text-[#667085] sm:text-right">
-          <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            Session Verified
-          </span>
-          <div className="mt-0.5 text-[#98A2B3]">
-            Password updates automatically revoke other devices
-          </div>
-        </div>
-      </div>
+        <form onSubmit={handleProfileSubmit} className="p-4 sm:p-5">
+          {profileError ? (
+            <div className="mb-4 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              {profileError}
+            </div>
+          ) : null}
 
-      {/* 3. Two-Column Password & Sessions Workspace */}
+          <div className="flex flex-col md:flex-row gap-6 items-start">
+            {/* Avatar Preview & Controls */}
+            <div className="flex items-center gap-4 shrink-0">
+              {effectivePreviewUrl ? (
+                <img
+                  src={effectivePreviewUrl}
+                  alt={displayName}
+                  className={`w-16 h-16 rounded-[8px] object-cover border ${
+                    pendingAvatarFile
+                      ? 'border-[#2563EB] ring-2 ring-blue-500/20'
+                      : 'border-[#E7EAF0]'
+                  }`}
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-[8px] bg-[#151F2E] text-white text-base font-semibold flex items-center justify-center">
+                  {initials || 'LF'}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleSelectAvatarFile}
+                  className="hidden"
+                />
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={savingProfile}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-slate-50 rounded-[6px] text-[#172033] inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                  >
+                    <Camera className="w-3.5 h-3.5 text-[#667085]" />
+                    {effectivePreviewUrl ? 'Change Photo' : 'Select Photo'}
+                  </button>
+
+                  {pendingAvatarFile || pendingRemoveAvatar ? (
+                    <button
+                      type="button"
+                      disabled={savingProfile}
+                      onClick={handleDiscardPhotoChanges}
+                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-slate-50 rounded-[6px] text-[#667085] inline-flex items-center gap-1 transition-colors disabled:opacity-60"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Undo
+                    </button>
+                  ) : effectivePreviewUrl ? (
+                    <button
+                      type="button"
+                      disabled={savingProfile}
+                      onClick={handleStageRemoveAvatar}
+                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-red-50 hover:text-red-700 hover:border-red-200 rounded-[6px] text-[#667085] inline-flex items-center gap-1 transition-colors disabled:opacity-60"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Remove
+                    </button>
+                  ) : null}
+                </div>
+                <p className="text-[11px] text-[#98A2B3]">
+                  {pendingAvatarFile
+                    ? `Selected: ${pendingAvatarFile.name}`
+                    : 'JPG, PNG, or WebP. Max 2 MB.'}
+                </p>
+              </div>
+            </div>
+
+            {/* Editable & Read-Only Fields */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 w-full">
+              <div>
+                <label
+                  htmlFor="profile-display-name"
+                  className="block text-xs font-medium text-[#172033] mb-1"
+                >
+                  Display Name
+                </label>
+                <input
+                  id="profile-display-name"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={150}
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="profile-phone"
+                  className="block text-xs font-medium text-[#172033] mb-1"
+                >
+                  Contact Phone <span className="text-[#98A2B3] font-normal">(Optional)</span>
+                </label>
+                <input
+                  id="profile-phone"
+                  type="text"
+                  maxLength={32}
+                  placeholder="+63 9XX XXX XXXX"
+                  value={phoneInput}
+                  onChange={(e) => setPhoneInput(e.target.value)}
+                  className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] placeholder:text-[#98A2B3] focus:border-[#2563EB] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#667085] mb-1">
+                  Corporate Email (Managed by Admin)
+                </label>
+                <input
+                  type="text"
+                  disabled
+                  value={email}
+                  className="w-full h-9 px-3 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#667085] cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#667085] mb-1">
+                  Department
+                </label>
+                <input
+                  type="text"
+                  disabled
+                  value={departmentName}
+                  className="w-full h-9 px-3 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#667085] cursor-not-allowed"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-[#E7EAF0] flex justify-end">
+            <button
+              type="submit"
+              disabled={savingProfile || !hasUnsavedChanges}
+              className="px-4 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-blue-700 text-white rounded-[6px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {savingProfile ? 'Saving Changes…' : 'Save Profile'}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      {/* 4. Two-Column Password & Sessions Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Change Password Card */}
         <section

@@ -33,7 +33,7 @@ export async function directory(req, res) {
   const [users, departments, grants, activeAssignments, openTickets] =
     await Promise.all([
       User.find({ organization: orgId })
-        .select("displayName email role status department title location")
+        .select("displayName email role accountStatus department title location avatarUrl")
         .sort({ displayName: 1, _id: 1 })
         .lean(),
       Department.find({ organization: orgId, isActive: true })
@@ -66,7 +66,7 @@ export async function directory(req, res) {
 
   const grantsByUser = new Map();
   for (const g of grants) {
-    const uid = (g.userId || g.user?.id || g.user || "").toString();
+    const uid = (g.recipient?.id || g.userId || g.user?.id || g.user || "").toString();
     if (!grantsByUser.has(uid)) grantsByUser.set(uid, []);
     grantsByUser.get(uid).push(g);
   }
@@ -78,8 +78,9 @@ export async function directory(req, res) {
       id,
       displayName: u.displayName || u.email,
       email: u.email,
+      avatarUrl: u.avatarUrl || null,
       role: u.role,
-      status: u.status || "ACTIVE",
+      status: u.accountStatus || "ACTIVE",
       departmentId: deptId,
       departmentName: (deptId && deptMap.get(deptId)) || "Unassigned",
       title: u.title || null,
