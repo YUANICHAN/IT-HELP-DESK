@@ -9,7 +9,7 @@ export default function Card({ as: Component = 'section', children, className = 
     <Component
       {...props}
       className={[
-        'min-w-0 rounded-card border border-border bg-surface shadow-card',
+        'min-w-0 rounded-card border border-border bg-surface ',
         paddingClasses[padding],
         className,
       ]
@@ -26,12 +26,12 @@ export function CardHeader({ action, children, description, title, titleId }) {
     <div className="flex items-start justify-between gap-4 max-sm:flex-col">
       <div className="grid min-w-0 gap-1">
         {title ? (
-          <h2 className="text-section font-semibold" id={titleId}>
+          <h2 className="font-semibold text-sm tracking-tight" id={titleId}>
             {title}
           </h2>
         ) : null}
         {description ? (
-          <p className="text-[0.9375rem] text-text-secondary">{description}</p>
+          <p className="text-xs text-text-secondary">{description}</p>
         ) : null}
         {children}
       </div>

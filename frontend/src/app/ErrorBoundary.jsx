@@ -27,7 +27,7 @@ export default class ErrorBoundary extends Component {
             <p className="mb-2 text-meta font-bold tracking-[0.08em] text-primary-hover uppercase">
               Deskflow
             </p>
-            <h1>Something went wrong</h1>
+            <h1 className="text-base font-semibold tracking-tight">Something went wrong</h1>
             <p className="mt-3 text-text-secondary">
               This page could not be displayed. Your error details were not
               exposed.

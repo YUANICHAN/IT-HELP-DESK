@@ -1,49 +1,66 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-soft: #eff6ff;
-  --color-surface-app: #f8fafc;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f8fafc;
-  --color-text: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
-  --color-text-inverse: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-control-border: #64748b;
-  --color-success: #15803d;
-  --color-success-soft: #dcfce7;
-  --color-warning: #92400e;
-  --color-warning-soft: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-hover: #991b1b;
-  --color-danger-soft: #fee2e2;
-  --color-overlay: rgb(15 23 42 / 52%);
+@font-face {
+  font-family: Inter;
+  src: url('/fonts/Inter.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
 
-  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --text-page: clamp(1.5rem, 2vw + 1rem, 1.75rem);
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/JetBrainsMono.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+@theme {
+  --color-primary: #18181b;
+  --color-primary-hover: #27272a;
+  --color-primary-soft: #f4f4f5;
+  --color-surface-app: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fafafa;
+  --color-text: #09090b;
+  --color-text-secondary: #3f3f46;
+  --color-text-muted: #71717a;
+  --color-text-inverse: #ffffff;
+  --color-border: #e4e4e7;
+  --color-border-strong: #d4d4d8;
+  --color-control-border: #e4e4e7;
+  --color-success: #047857;
+  --color-success-soft: #ecfdf5;
+  --color-warning: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-danger: #be123c;
+  --color-danger-hover: #9f1239;
+  --color-danger-soft: #fff1f2;
+  --color-overlay: rgb(24 24 27 / 40%);
+
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+  --text-page: 1rem;
   --text-page--line-height: 1.25;
-  --text-section: 1.0625rem;
+  --text-section: 0.875rem;
   --text-section--line-height: 1.25;
-  --text-table: 0.875rem;
+  --text-table: 0.75rem;
   --text-table--line-height: 1.5;
-  --text-meta: 0.8125rem;
+  --text-meta: 0.6875rem;
   --text-meta--line-height: 1.5;
-  --font-weight-medium: 550;
-  --font-weight-semibold: 650;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
 
   --radius-control: 0.5rem;
   --radius-card: 0.75rem;
-  --radius-dialog: 1rem;
-  --shadow-card: 0 1px 3px rgb(15 23 42 / 4%);
-  --shadow-dialog: 0 24px 48px rgb(15 23 42 / 18%);
+  --radius-dialog: 0.75rem;
+  --shadow-card: none;
+  --shadow-dialog: none;
 
-  --spacing-control: 2.75rem;
-  --spacing-sidebar: 15rem;
-  --spacing-sidebar-compact: 4.5rem;
+  --spacing-control: 2.25rem;
+  --spacing-sidebar: 16rem;
+  --spacing-sidebar-compact: 4rem;
   --spacing-header: 4rem;
   --spacing-content: 90rem;
 }
@@ -61,7 +78,7 @@
   }
 
   body {
-    @apply min-h-screen min-w-80 font-sans text-base leading-6 text-text;
+    @apply min-h-screen min-w-80 font-sans text-xs leading-relaxed text-text antialiased;
   }
 
   a {
@@ -73,8 +90,19 @@
   h2,
   h3,
   h4 {
-    @apply leading-tight text-text;
+    @apply font-semibold leading-tight tracking-tight text-text;
   }
+
+  h1 { @apply text-base; }
+  h2, h3, h4 { @apply text-sm; }
+  button, input, select, textarea { @apply text-xs; }
+  label { @apply text-xs font-medium text-zinc-700; }
+  code, time, kbd { font-family: var(--font-mono); }
+  table { @apply bg-white text-xs; }
+  thead { @apply bg-zinc-50; }
+  th { @apply text-[11px] font-medium tracking-wider text-zinc-500 uppercase; }
+  tbody tr { @apply border-zinc-100 hover:bg-zinc-50/70; }
+  input::placeholder, textarea::placeholder { @apply text-zinc-400; }
 
   :focus-visible {
     outline: 2px solid var(--color-primary);

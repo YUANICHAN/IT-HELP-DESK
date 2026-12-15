@@ -198,10 +198,10 @@ export default function SecurityPage() {
       {/* 1. Page Header & Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
             Account &amp; Security Settings
           </h1>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <p className="text-xs text-zinc-500 mt-0.5">
             Manage your profile details, authentication credentials, and active device sessions.
           </p>
         </div>
@@ -209,9 +209,9 @@ export default function SecurityPage() {
         <div className="flex items-center gap-2 self-start sm:self-auto">
           <Link
             to={`${basePath}/overview`}
-            className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 no-underline inline-flex items-center gap-1.5 transition-colors"
+            className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50 no-underline inline-flex items-center gap-1.5 transition-colors"
           >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#667085]" />
+            <ArrowLeft className="w-3.5 h-3.5 text-zinc-500" />
             Back to Overview
           </Link>
 
@@ -219,7 +219,7 @@ export default function SecurityPage() {
             type="button"
             onClick={handleLogout}
             disabled={signingOut}
-            className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-red-50 hover:text-red-700 hover:border-red-200 rounded-[6px] text-[#172033] inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 rounded-lg text-zinc-950 inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
           >
             <LogOut className="w-3.5 h-3.5" />
             {signingOut ? 'Signing out…' : 'Sign out'}
@@ -230,25 +230,25 @@ export default function SecurityPage() {
       {/* 3. Profile Information & Photo Card */}
       <section
         aria-labelledby="profile-section-title"
-        className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden mb-5"
+        className="bg-white border border-zinc-200 rounded-xl overflow-hidden mb-5"
       >
-        <div className="px-4 py-3.5 border-b border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between gap-2.5">
+        <div className="px-4 py-3.5 border-b border-zinc-200 bg-zinc-50/60 flex items-center justify-between gap-2.5">
           <div className="flex items-start gap-2.5">
-            <div className="w-7 h-7 rounded-[6px] bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-7 h-7 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0 mt-0.5">
               <UserRound className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 id="profile-section-title" className="text-sm font-semibold text-[#172033]">
+              <h2 id="profile-section-title" className="text-sm font-semibold text-zinc-950 tracking-tight">
                 Profile Information
               </h2>
-              <p className="text-xs text-[#667085] mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 Preview your new photo and update your display details, then click Save Profile.
               </p>
             </div>
           </div>
 
           {pendingAvatarFile || pendingRemoveAvatar ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-[5px] text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+            <span className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0 rounded-md">
               Unsaved photo preview
             </span>
           ) : null}
@@ -256,7 +256,7 @@ export default function SecurityPage() {
 
         <form onSubmit={handleProfileSubmit} className="p-4 sm:p-5">
           {profileError ? (
-            <div className="mb-4 rounded-[6px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+            <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
               {profileError}
             </div>
           ) : null}
@@ -268,14 +268,14 @@ export default function SecurityPage() {
                 <img
                   src={effectivePreviewUrl}
                   alt={displayName}
-                  className={`w-16 h-16 rounded-[8px] object-cover border ${
+                  className={`w-16 h-16 rounded-lg object-cover border ${
                     pendingAvatarFile
-                      ? 'border-[#2563EB] ring-2 ring-blue-500/20'
-                      : 'border-[#E7EAF0]'
+                      ? 'border-zinc-900 ring-2 ring-zinc-900/20'
+                      : 'border-zinc-200'
                   }`}
                 />
               ) : (
-                <div className="w-16 h-16 rounded-[8px] bg-[#151F2E] text-white text-base font-semibold flex items-center justify-center">
+                <div className="w-16 h-16 rounded-lg bg-zinc-900 text-white text-base font-semibold flex items-center justify-center">
                   {initials || 'LF'}
                 </div>
               )}
@@ -293,9 +293,9 @@ export default function SecurityPage() {
                     type="button"
                     disabled={savingProfile}
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-slate-50 rounded-[6px] text-[#172033] inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                    className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg text-zinc-950 inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
                   >
-                    <Camera className="w-3.5 h-3.5 text-[#667085]" />
+                    <Camera className="w-3.5 h-3.5 text-zinc-500" />
                     {effectivePreviewUrl ? 'Change Photo' : 'Select Photo'}
                   </button>
 
@@ -304,7 +304,7 @@ export default function SecurityPage() {
                       type="button"
                       disabled={savingProfile}
                       onClick={handleDiscardPhotoChanges}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-slate-50 rounded-[6px] text-[#667085] inline-flex items-center gap-1 transition-colors disabled:opacity-60"
+                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-zinc-200 hover:bg-zinc-50 rounded-lg text-zinc-500 inline-flex items-center gap-1 transition-colors disabled:opacity-60"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       Undo
@@ -314,14 +314,14 @@ export default function SecurityPage() {
                       type="button"
                       disabled={savingProfile}
                       onClick={handleStageRemoveAvatar}
-                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] hover:bg-red-50 hover:text-red-700 hover:border-red-200 rounded-[6px] text-[#667085] inline-flex items-center gap-1 transition-colors disabled:opacity-60"
+                      className="px-2.5 py-1.5 text-xs font-medium bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 rounded-lg text-zinc-500 inline-flex items-center gap-1 transition-colors disabled:opacity-60"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       Remove
                     </button>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-[#98A2B3]">
+                <p className="text-[11px] text-zinc-400">
                   {pendingAvatarFile
                     ? `Selected: ${pendingAvatarFile.name}`
                     : 'JPG, PNG, or WebP. Max 2 MB.'}
@@ -334,7 +334,7 @@ export default function SecurityPage() {
               <div>
                 <label
                   htmlFor="profile-display-name"
-                  className="block text-xs font-medium text-[#172033] mb-1"
+                  className="block text-xs font-medium text-zinc-950 mb-1"
                 >
                   Display Name
                 </label>
@@ -346,16 +346,16 @@ export default function SecurityPage() {
                   maxLength={150}
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
-                  className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] focus:border-[#2563EB] focus:outline-none"
+                  className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-950 focus:border-zinc-900 focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="profile-phone"
-                  className="block text-xs font-medium text-[#172033] mb-1"
+                  className="block text-xs font-medium text-zinc-950 mb-1"
                 >
-                  Contact Phone <span className="text-[#98A2B3] font-normal">(Optional)</span>
+                  Contact Phone <span className="text-zinc-400 font-normal">(Optional)</span>
                 </label>
                 <input
                   id="profile-phone"
@@ -364,41 +364,41 @@ export default function SecurityPage() {
                   placeholder="+63 9XX XXX XXXX"
                   value={phoneInput}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] placeholder:text-[#98A2B3] focus:border-[#2563EB] focus:outline-none"
+                  className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-950 placeholder:text-zinc-400 focus:border-zinc-900 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#667085] mb-1">
+                <label className="block text-xs font-medium text-zinc-500 mb-1">
                   Corporate Email (Managed by Admin)
                 </label>
                 <input
                   type="text"
                   disabled
                   value={email}
-                  className="w-full h-9 px-3 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#667085] cursor-not-allowed"
+                  className="w-full h-9 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-500 cursor-not-allowed"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-[#667085] mb-1">
+                <label className="block text-xs font-medium text-zinc-500 mb-1">
                   Department
                 </label>
                 <input
                   type="text"
                   disabled
                   value={departmentName}
-                  className="w-full h-9 px-3 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#667085] cursor-not-allowed"
+                  className="w-full h-9 px-3 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-500 cursor-not-allowed"
                 />
               </div>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-[#E7EAF0] flex justify-end">
+          <div className="mt-4 pt-4 border-t border-zinc-200 flex justify-end">
             <button
               type="submit"
               disabled={savingProfile || !hasUnsavedChanges}
-              className="px-4 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-blue-700 text-white rounded-[6px] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {savingProfile ? 'Saving Changes…' : 'Save Profile'}
             </button>
@@ -411,26 +411,26 @@ export default function SecurityPage() {
         {/* Change Password Card */}
         <section
           aria-labelledby="password-section-title"
-          className="lg:col-span-5 bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden"
+          className="lg:col-span-5 bg-white border border-zinc-200 rounded-xl overflow-hidden"
         >
-          <div className="px-4 py-3.5 border-b border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-start gap-2.5">
-            <div className="w-7 h-7 rounded-[6px] bg-blue-50 border border-blue-200 text-[#2563EB] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="px-4 py-3.5 border-b border-zinc-200 bg-zinc-50/60 flex items-start gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-zinc-50 border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0 mt-0.5">
               <KeyRound className="w-3.5 h-3.5" />
             </div>
             <div>
               <h2
                 id="password-section-title"
-                className="text-sm font-semibold text-[#172033]"
+                className="text-sm font-semibold text-zinc-950 tracking-tight"
               >
                 Change Password
               </h2>
-              <p className="text-xs text-[#667085] mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 Updating your password issues a fresh session and signs out all other active browsers.
               </p>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 [&_button:not([data-eye-toggle])]:!min-h-8 [&_button:not([data-eye-toggle])]:!px-3.5 [&_button:not([data-eye-toggle])]:!py-1.5 [&_button:not([data-eye-toggle])]:!text-xs [&_button:not([data-eye-toggle])]:!font-medium [&_button:not([data-eye-toggle])]:!rounded-[6px]">
+          <div className="p-4 sm:p-5 [&_button:not([data-eye-toggle])]:!min-h-8 [&_button:not([data-eye-toggle])]:!px-3.5 [&_button:not([data-eye-toggle])]:!py-1.5 [&_button:not([data-eye-toggle])]:!text-xs [&_button:not([data-eye-toggle])]:!font-medium [&_button:not([data-eye-toggle])]:!rounded-lg">
             <ChangePasswordForm
               onAccountChanged={handleAccountChanged}
               onSuccess={handlePasswordChanged}
@@ -441,26 +441,26 @@ export default function SecurityPage() {
         {/* Active Sessions Card */}
         <section
           aria-labelledby="sessions-section-title"
-          className="lg:col-span-7 bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden"
+          className="lg:col-span-7 bg-white border border-zinc-200 rounded-xl overflow-hidden"
         >
-          <div className="px-4 py-3.5 border-b border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-start gap-2.5">
-            <div className="w-7 h-7 rounded-[6px] bg-slate-100 border border-[#E7EAF0] text-[#172033] flex items-center justify-center shrink-0 mt-0.5">
+          <div className="px-4 py-3.5 border-b border-zinc-200 bg-zinc-50/60 flex items-start gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-zinc-100 border border-zinc-200 text-zinc-950 flex items-center justify-center shrink-0 mt-0.5">
               <Laptop className="w-3.5 h-3.5" />
             </div>
             <div>
               <h2
                 id="sessions-section-title"
-                className="text-sm font-semibold text-[#172033]"
+                className="text-sm font-semibold text-zinc-950 tracking-tight"
               >
                 Active Sessions
               </h2>
-              <p className="text-xs text-[#667085] mt-0.5">
+              <p className="text-xs text-zinc-500 mt-0.5">
                 Devices currently authenticated with your Lawflow account. Revoke any unrecognized session immediately.
               </p>
             </div>
           </div>
 
-          <div className="p-4 sm:p-5 [&_button]:!min-h-8 [&_button]:!px-3 [&_button]:!py-1.5 [&_button]:!text-xs [&_button]:!font-medium [&_button]:!rounded-[6px]">
+          <div className="p-4 sm:p-5 [&_button]:!min-h-8 [&_button]:!px-3 [&_button]:!py-1.5 [&_button]:!text-xs [&_button]:!font-medium [&_button]:!rounded-lg">
             <SessionList />
           </div>
         </section>

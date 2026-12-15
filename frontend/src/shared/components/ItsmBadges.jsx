@@ -2,31 +2,39 @@ import { AlertOctagon, ArrowDown, ArrowUp, Minus } from 'lucide-react'
 import Badge from './Badge.jsx'
 
 const TICKET_STATUS_CONFIG = {
-  NEW: { label: 'New', tone: 'info', dot: 'bg-blue-600' },
-  OPEN: { label: 'Open', tone: 'info', dot: 'bg-blue-600' },
-  TRIAGED: { label: 'Triaged', tone: 'info', dot: 'bg-indigo-600' },
-  ASSIGNED: { label: 'Assigned', tone: 'info', dot: 'bg-blue-600' },
-  IN_PROGRESS: { label: 'In Progress', tone: 'info', dot: 'bg-blue-700' },
+  NEW: { label: 'New', tone: 'info', dot: 'bg-sky-600' },
+  OPEN: { label: 'Open', tone: 'info', dot: 'bg-sky-600' },
+  TRIAGED: { label: 'Triaged', tone: 'info', dot: 'bg-sky-600' },
+  ASSIGNED: { label: 'Assigned', tone: 'neutral', dot: 'bg-zinc-500' },
+  IN_PROGRESS: { label: 'In Progress', tone: 'info', dot: 'bg-sky-700' },
   WAITING_APPROVAL: { label: 'Waiting Approval', tone: 'warning', dot: 'bg-amber-500' },
   WAITING_REQUESTER: { label: 'Waiting Requester', tone: 'warning', dot: 'bg-amber-500' },
   WAITING_VENDOR: { label: 'Waiting Vendor', tone: 'warning', dot: 'bg-amber-500' },
   PENDING: { label: 'Pending', tone: 'warning', dot: 'bg-amber-500' },
   RESOLVED: { label: 'Resolved', tone: 'success', dot: 'bg-emerald-600' },
-  CLOSED: { label: 'Closed', tone: 'neutral', dot: 'bg-slate-500' },
-  CANCELLED: { label: 'Cancelled', tone: 'neutral', dot: 'bg-slate-400' },
+  CLOSED: { label: 'Closed', tone: 'neutral', dot: 'bg-zinc-500' },
+  CANCELLED: { label: 'Cancelled', tone: 'neutral', dot: 'bg-zinc-400' },
 }
 
 const PRIORITY_CONFIG = {
   CRITICAL: { label: 'Critical', tone: 'danger', Icon: AlertOctagon },
   HIGH: { label: 'High', tone: 'warning', Icon: ArrowUp },
-  MEDIUM: { label: 'Medium', tone: 'info', Icon: Minus },
+  MEDIUM: { label: 'Medium', tone: 'neutral', Icon: Minus },
+  P1: { label: 'Critical', tone: 'danger', Icon: AlertOctagon },
+  P2: { label: 'High', tone: 'warning', Icon: ArrowUp },
+  P3: { label: 'Medium', tone: 'neutral', Icon: Minus },
+  P4: { label: 'Low', tone: 'neutral', Icon: ArrowDown },
   LOW: { label: 'Low', tone: 'neutral', Icon: ArrowDown },
 }
 
 const ASSET_STATUS_CONFIG = {
   ACTIVE: { label: 'Active', tone: 'success' },
   IN_USE: { label: 'Active', tone: 'success' },
-  IN_STOCK: { label: 'In Stock', tone: 'info' },
+  IN_STOCK: { label: 'In Stock', tone: 'success' },
+  AVAILABLE: { label: 'In Stock', tone: 'success' },
+  ASSIGNED: { label: 'Assigned', tone: 'neutral' },
+  UNDER_REPAIR: { label: 'In Repair', tone: 'warning' },
+  LOST: { label: 'Lost', tone: 'danger' },
   IN_MAINTENANCE: { label: 'In Maintenance', tone: 'warning' },
   RETIRED: { label: 'Retired', tone: 'neutral' },
   DISPOSED: { label: 'Disposed', tone: 'neutral' },
@@ -37,6 +45,9 @@ const CONDITION_TONES = {
   GOOD: { label: 'Good', tone: 'neutral' },
   FAIR: { label: 'Fair', tone: 'warning' },
   NEEDS_REPAIR: { label: 'Needs Repair', tone: 'danger' },
+  DAMAGED: { label: 'Damaged', tone: 'danger' },
+  UNSERVICEABLE: { label: 'Unserviceable', tone: 'danger' },
+  LOST: { label: 'Lost', tone: 'danger' },
 }
 
 function normalizeKey(value) {
@@ -58,7 +69,7 @@ export function TicketStatusBadge({ status = 'NEW', className = '' }) {
   const config = TICKET_STATUS_CONFIG[key] || {
     label: humanize(status),
     tone: 'info',
-    dot: 'bg-blue-600',
+    dot: 'bg-sky-600',
   }
   return (
     <Badge tone={config.tone} className={`gap-1.5 ${className}`}>

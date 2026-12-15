@@ -32,7 +32,7 @@ function getInitials(name) {
 function UserProfileCell({ user, fallbackText = '—', isMuted = false }) {
   if (!user?.displayName) {
     return (
-      <span className={isMuted ? 'text-[#98A2B3] italic' : 'text-[#667085]'}>
+      <span className={isMuted ? 'text-zinc-400 italic' : 'text-zinc-500'}>
         {fallbackText}
       </span>
     )
@@ -46,20 +46,20 @@ function UserProfileCell({ user, fallbackText = '—', isMuted = false }) {
         <img
           src={avatarSrc}
           alt={user.displayName}
-          className="w-6 h-6 rounded-full object-cover border border-[#E7EAF0] shrink-0"
+          className="w-6 h-6 rounded-full object-cover border border-zinc-200 shrink-0"
         />
       ) : (
         <span
           aria-hidden="true"
-          className="w-6 h-6 rounded-full bg-[#EFF4FF] text-[#2563EB] border border-[#D1E0FF] text-[10px] font-semibold inline-flex items-center justify-center shrink-0"
+          className="w-6 h-6 rounded-full bg-zinc-100 text-zinc-900 border border-zinc-200 text-[10px] font-semibold inline-flex items-center justify-center shrink-0"
         >
           {getInitials(user.displayName)}
         </span>
       )}
       <div className="min-w-0 leading-tight">
-        <div className="text-[#172033] font-medium truncate">{user.displayName}</div>
+        <div className="text-zinc-950 font-medium truncate">{user.displayName}</div>
         {user.email ? (
-          <div className="text-[11px] text-[#667085] truncate">{user.email}</div>
+          <div className="text-[11px] text-zinc-500 truncate">{user.email}</div>
         ) : null}
       </div>
     </div>
@@ -120,8 +120,8 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">{pageTitle}</h1>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">{pageTitle}</h1>
+          <p className="text-xs text-zinc-500 mt-0.5">
             {isLoading
               ? 'Loading service tickets…'
               : `Showing ${tickets.length} of ${pagination.total} ticket(s).`}
@@ -130,7 +130,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
 
         <Link
           to={`${basePath}/submit-request`}
-          className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] no-underline inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg no-underline inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           New Ticket
@@ -138,10 +138,10 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-3 mb-4">
+      <div className="bg-white border border-zinc-200 rounded-xl p-3 mb-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
           <div className="lg:col-span-2 relative">
-            <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -149,8 +149,9 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Search reference or title (min 2 chars)..."
-              className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+              aria-label="Search tickets"
+              placeholder="Search"
+              className="w-full h-8 pl-8 pr-2.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:border-zinc-900 focus:outline-none"
             />
           </div>
 
@@ -160,7 +161,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
               setStatusFilter(e.target.value)
               setPage(1)
             }}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+            className="h-8 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
           >
             {TICKET_STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -175,7 +176,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
               setTypeFilter(e.target.value)
               setPage(1)
             }}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+            className="h-8 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
           >
             <option value="">Type: All</option>
             <option value="INCIDENT">Incident</option>
@@ -188,7 +189,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
               setSortBy(e.target.value)
               setPage(1)
             }}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+            className="h-8 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
           >
             <option value="-updatedAt">Sort: Last Updated</option>
             <option value="-submittedAt">Sort: Newly Submitted</option>
@@ -199,48 +200,48 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
       </div>
 
       {error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {error.message || 'Unable to load tickets.'}
         </div>
       ) : null}
 
       {/* Tickets Table */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse text-xs bg-white">
             <thead>
-              <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                <th className="py-2.5 px-3">Reference</th>
-                <th className="py-2.5 px-3">Subject</th>
-                <th className="py-2.5 px-3">Type</th>
-                <th className="py-2.5 px-3">Requester</th>
-                <th className="py-2.5 px-3">Department</th>
-                <th className="py-2.5 px-3">Priority</th>
-                <th className="py-2.5 px-3">Assignee</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Last Updated</th>
+              <tr className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Reference</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Subject</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Type</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Requester</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Department</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Priority</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Assignee</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Status</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Last Updated</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAF0] text-xs">
+            <tbody className="divide-y divide-zinc-100 text-xs">
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-[#667085]">
+                  <td colSpan={9} className="py-10 text-center text-zinc-500">
                     Loading tickets…
                   </td>
                 </tr>
               ) : tickets.length === 0 ? (
                 <tr>
                   <td colSpan={9} className="py-10 text-center">
-                    <div className="text-sm font-medium text-[#172033]">
+                    <div className="text-sm font-medium text-zinc-950">
                       No matching tickets found
                     </div>
-                    <p className="text-xs text-[#667085] mt-1">
+                    <p className="text-xs text-zinc-500 mt-1">
                       Adjust your search filters or submit a new support request.
                     </p>
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="mt-3 px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] hover:bg-[#F6F8FB]"
+                      className="mt-3 px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg hover:bg-zinc-50"
                     >
                       Reset Filters
                     </button>
@@ -248,31 +249,31 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                 </tr>
               ) : (
                 tickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/90 transition-colors">
-                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                  <tr key={t.id} className="hover:bg-zinc-50/70 transition-colors">
+                    <td className="py-2.5 px-3 font-semibold font-mono tabular-nums whitespace-nowrap">
                       <Link
                         to={`${basePath}/tickets/${t.id}`}
-                        className="text-[#2563EB] no-underline hover:underline"
+                        className="text-zinc-900 no-underline hover:underline font-mono"
                       >
                         {t.reference}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-[#172033] max-w-[260px] truncate">
+                    <td className="py-2.5 px-3 font-medium text-zinc-950 max-w-[260px] truncate">
                       <Link
                         to={`${basePath}/tickets/${t.id}`}
-                        className="text-[#172033] no-underline hover:text-[#2563EB]"
+                        className="text-zinc-950 no-underline hover:text-zinc-900"
                         title={t.title}
                       >
                         {t.title}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 whitespace-nowrap">
                       {t.type}
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
                       <UserProfileCell user={t.requester} />
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 whitespace-nowrap">
                       {t.requesterDepartment?.name || t.requesterDepartment?.code || '—'}
                     </td>
                     <td className="py-2.5 px-3">
@@ -288,7 +289,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                     <td className="py-2.5 px-3">
                       <TicketStatusBadge status={t.status} />
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 font-mono tabular-nums whitespace-nowrap">
                       {t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '—'}
                     </td>
                   </tr>
@@ -300,7 +301,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
 
         {/* Pagination Footer */}
         {pagination.totalPages > 1 ? (
-          <div className="px-4 py-2.5 border-t border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between text-xs text-[#667085]">
+          <div className="px-4 py-2.5 border-t border-zinc-200 bg-zinc-50/60 flex items-center justify-between text-xs text-zinc-500">
             <span>
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
             </span>
@@ -309,7 +310,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md disabled:opacity-50 inline-flex items-center gap-1"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 Prev
@@ -318,7 +319,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md disabled:opacity-50 inline-flex items-center gap-1"
               >
                 Next
                 <ChevronRight className="w-3.5 h-3.5" />

@@ -146,7 +146,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="buttons-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="buttons-heading">Actions and status</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="buttons-heading">Actions and status</h2>
             <p>Buttons keep a comfortable target, clear labels, and visible pending or disabled state.</p>
           </div>
           <Card>
@@ -179,7 +179,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="summary-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="summary-heading">Summary cards</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="summary-heading">Summary cards</h2>
             <p>Compact operational totals stay readable without dashboard decoration.</p>
           </div>
           <div className="grid grid-cols-4 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1">
@@ -191,7 +191,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="forms-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="forms-heading">Form controls</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="forms-heading">Form controls</h2>
             <p>Visible labels, help text, native controls, and persistent validation remain associated.</p>
           </div>
           <Card>
@@ -242,7 +242,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="table-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="table-heading">Ticket table</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="table-heading">Ticket table</h2>
             <p>The table and pagination are controlled entirely by this preview parent.</p>
           </div>
           <Card padding="compact">
@@ -266,7 +266,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="states-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="states-heading">Loading, empty, and error states</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="states-heading">Loading, empty, and error states</h2>
             <p>Structural loading is quiet; valid empty data and failures have different messages.</p>
           </div>
           <div className="grid grid-cols-3 gap-4 max-lg:grid-cols-1">
@@ -301,7 +301,7 @@ export default function ComponentPreviewPage() {
 
         <section aria-labelledby="feedback-heading" className="grid min-w-0 gap-4">
           <div className="grid gap-1 [&_h2]:text-xl [&_p]:text-text-secondary">
-            <h2 id="feedback-heading">Persistent and brief feedback</h2>
+            <h2 className="text-sm font-semibold tracking-tight" id="feedback-heading">Persistent and brief feedback</h2>
             <p>Conflicts remain in context; short confirmations can use a polite toast.</p>
           </div>
           <ConflictNotice onReview={() => showToast('Latest synthetic version loaded.', { tone: 'info' })} />

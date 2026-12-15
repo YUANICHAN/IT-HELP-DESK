@@ -127,10 +127,10 @@ export default function AllAssetsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
             IT Asset Inventory
           </h1>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <p className="text-xs text-zinc-500 mt-0.5">
             {isLoading
               ? 'Loading hardware inventory…'
               : `Track hardware lifecycle, custody assignments, and stock availability (${pagination.total} assets).`}
@@ -146,7 +146,7 @@ export default function AllAssetsPage() {
               setModalError('')
               setIsRegisterOpen(true)
             }}
-            className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
             <Plus className="w-3.5 h-3.5" />
             Register Asset
@@ -155,10 +155,10 @@ export default function AllAssetsPage() {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-3 mb-4">
+      <div className="bg-white border border-zinc-200 rounded-xl p-3 mb-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
           <div className="lg:col-span-2 relative">
-            <Search className="w-3.5 h-3.5 text-[#98A2B3] absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
@@ -166,8 +166,9 @@ export default function AllAssetsPage() {
                 setSearch(e.target.value)
                 setPage(1)
               }}
-              placeholder="Search asset tag or serial number..."
-              className="w-full h-8 pl-8 pr-2.5 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+              aria-label="Search assets"
+              placeholder="Search"
+              className="w-full h-8 pl-8 pr-2.5 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:border-zinc-900 focus:outline-none"
             />
           </div>
 
@@ -177,7 +178,7 @@ export default function AllAssetsPage() {
               setCategoryFilter(e.target.value)
               setPage(1)
             }}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+            className="h-8 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
           >
             <option value="">Category: All Types</option>
             {CATEGORY_OPTIONS.map((c) => (
@@ -193,7 +194,7 @@ export default function AllAssetsPage() {
               setStatusFilter(e.target.value)
               setPage(1)
             }}
-            className="h-8 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+            className="h-8 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -205,62 +206,62 @@ export default function AllAssetsPage() {
       </div>
 
       {error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {error.message || 'Unable to load assets.'}
         </div>
       ) : null}
 
       {/* Inventory Table */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse text-xs bg-white">
             <thead>
-              <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                <th className="py-2.5 px-3">Asset Tag</th>
-                <th className="py-2.5 px-3">Manufacturer / Model</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Serial Number</th>
-                <th className="py-2.5 px-3">Condition</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3">Warranty Exp.</th>
+              <tr className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Asset Tag</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Manufacturer / Model</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Category</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Serial Number</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Condition</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Status</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Warranty Exp.</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAF0] text-xs">
+            <tbody className="divide-y divide-zinc-100 text-xs">
               {isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#667085]">
+                  <td colSpan={7} className="py-10 text-center text-zinc-500">
                     Loading assets…
                   </td>
                 </tr>
               ) : assets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#667085]">
+                  <td colSpan={7} className="py-10 text-center text-zinc-500">
                     No assets match the current filter criteria.
                   </td>
                 </tr>
               ) : (
                 assets.map((a) => (
-                  <tr key={a.id} className="hover:bg-slate-50/90 transition-colors">
-                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                  <tr key={a.id} className="hover:bg-zinc-50/70 transition-colors">
+                    <td className="py-2.5 px-3 font-semibold font-mono tabular-nums whitespace-nowrap">
                       <Link
                         to={`${basePath}/assets/${a.id}`}
-                        className="text-[#2563EB] no-underline hover:underline"
+                        className="text-zinc-900 no-underline hover:underline font-mono"
                       >
                         {a.assetTag}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-[#172033]">
+                    <td className="py-2.5 px-3 font-medium text-zinc-950">
                       <Link
                         to={`${basePath}/assets/${a.id}`}
-                        className="text-[#172033] no-underline hover:text-[#2563EB]"
+                        className="text-zinc-950 no-underline hover:text-zinc-900 font-mono"
                       >
                         {[a.manufacturer, a.model].filter(Boolean).join(' ') || a.category}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 whitespace-nowrap font-mono">
                       {a.category}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                       {a.serialNumber || '—'}
                     </td>
                     <td className="py-2.5 px-3">
@@ -269,7 +270,7 @@ export default function AllAssetsPage() {
                     <td className="py-2.5 px-3">
                       <AssetStatusBadge status={a.status} />
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 font-mono tabular-nums whitespace-nowrap">
                       {a.warrantyEndDate
                         ? new Date(a.warrantyEndDate).toLocaleDateString()
                         : '—'}
@@ -282,7 +283,7 @@ export default function AllAssetsPage() {
         </div>
 
         {pagination.totalPages > 1 ? (
-          <div className="px-4 py-2.5 border-t border-[#E7EAF0] bg-[#F6F8FB]/60 flex items-center justify-between text-xs text-[#667085]">
+          <div className="px-4 py-2.5 border-t border-zinc-200 bg-zinc-50/60 flex items-center justify-between text-xs text-zinc-500">
             <span>
               Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
             </span>
@@ -291,7 +292,7 @@ export default function AllAssetsPage() {
                 type="button"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md disabled:opacity-50 inline-flex items-center gap-1"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 Prev
@@ -300,7 +301,7 @@ export default function AllAssetsPage() {
                 type="button"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-2.5 py-1 bg-white border border-[#E7EAF0] rounded-[5px] disabled:opacity-50 inline-flex items-center gap-1"
+                className="px-2.5 py-1 bg-white border border-zinc-200 rounded-md disabled:opacity-50 inline-flex items-center gap-1"
               >
                 Next
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -320,7 +321,7 @@ export default function AllAssetsPage() {
             <button
               type="button"
               onClick={() => setIsRegisterOpen(false)}
-              className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50"
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50"
             >
               Cancel
             </button>
@@ -328,7 +329,7 @@ export default function AllAssetsPage() {
               type="submit"
               form="register-asset-form"
               disabled={createMutation.isPending}
-              className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] disabled:opacity-60"
+              className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
             >
               {createMutation.isPending ? 'Saving…' : 'Save Asset'}
             </button>
@@ -337,14 +338,14 @@ export default function AllAssetsPage() {
       >
         <form id="register-asset-form" onSubmit={handleRegisterAsset} className="space-y-3.5">
           {modalError ? (
-            <div className="p-2.5 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
               {modalError}
             </div>
           ) : null}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Asset Tag *
               </label>
               <input
@@ -353,18 +354,18 @@ export default function AllAssetsPage() {
                 value={assetTag}
                 onChange={(e) => setAssetTag(e.target.value)}
                 placeholder="e.g. AST-2026-001"
-                className="w-full h-9 px-3 text-xs uppercase bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-3 text-xs uppercase bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Category *
               </label>
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+                className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -377,7 +378,7 @@ export default function AllAssetsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Manufacturer
               </label>
               <input
@@ -385,12 +386,12 @@ export default function AllAssetsPage() {
                 value={manufacturer}
                 onChange={(e) => setManufacturer(e.target.value)}
                 placeholder="e.g. Apple / Lenovo"
-                className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Model
               </label>
               <input
@@ -398,14 +399,14 @@ export default function AllAssetsPage() {
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
                 placeholder="e.g. ThinkPad T14 Gen 5"
-                className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Serial Number
               </label>
               <input
@@ -413,18 +414,18 @@ export default function AllAssetsPage() {
                 value={serialNumber}
                 onChange={(e) => setSerialNumber(e.target.value)}
                 placeholder="e.g. PF4X992A"
-                className="w-full h-9 px-3 text-xs font-mono uppercase bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-3 text-xs font-mono uppercase bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Initial Condition
               </label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+                className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
               >
                 {CONDITION_OPTIONS.map((c) => (
                   <option key={c} value={c}>
@@ -436,14 +437,14 @@ export default function AllAssetsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Owning Department *
             </label>
             <select
               required
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             >
               <option value="">Select department…</option>
               {departments.map((dept) => (

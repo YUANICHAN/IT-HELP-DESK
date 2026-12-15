@@ -19,7 +19,7 @@ export default function ErrorState({
         <CircleAlert aria-hidden="true" />
       </span>
       <div className="grid max-w-[30rem] gap-2">
-        <h3 className="text-section">{title}</h3>
+        <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
         <p className="text-text-secondary">{description}</p>
         {requestId ? (
           <p className="font-mono text-meta text-text-secondary">Request ID: {requestId}</p>

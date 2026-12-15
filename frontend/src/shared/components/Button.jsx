@@ -9,7 +9,7 @@ const variantClasses = {
   ghost:
     'border-transparent bg-transparent text-primary-hover enabled:hover:bg-primary-soft',
   destructive:
-    'border-danger bg-danger text-text-inverse enabled:hover:border-danger-hover enabled:hover:bg-danger-hover',
+    'border-rose-200 bg-rose-50 text-rose-700 enabled:hover:border-rose-300 enabled:hover:bg-rose-100',
 }
 
 const Button = forwardRef(function Button(
@@ -28,7 +28,7 @@ const Button = forwardRef(function Button(
   ref,
 ) {
   const classes = [
-    'inline-flex min-h-control min-w-0 cursor-pointer items-center justify-center gap-2 rounded-control border px-4 py-2 text-center font-semibold leading-tight transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-[0.58] [&>svg]:size-[1.125rem] [&>svg]:shrink-0',
+    'inline-flex min-h-control min-w-0 cursor-pointer items-center justify-center gap-2 rounded-control border px-3 py-2 text-center text-xs font-medium leading-tight transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-[0.58] [&>svg]:size-4 [&>svg]:shrink-0',
     variantClasses[variant],
     className,
   ]

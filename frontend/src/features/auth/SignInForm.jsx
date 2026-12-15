@@ -74,7 +74,6 @@ export default function SignInForm({ onSuccess }) {
         error={errors.email?.message}
         inputMode="email"
         label="Email address"
-        placeholder="you@company.com"
         maxLength={320}
         required
         type="email"
@@ -94,7 +93,6 @@ export default function SignInForm({ onSuccess }) {
           className="pr-10"
           error={errors.password?.message}
           label="Password"
-          placeholder="Enter your password"
           maxLength={1024}
           required
           type={showPassword ? 'text' : 'password'}

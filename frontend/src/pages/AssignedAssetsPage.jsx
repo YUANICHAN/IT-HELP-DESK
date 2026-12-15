@@ -21,10 +21,10 @@ export default function AssignedAssetsPage() {
   return (
     <div>
       <div className="mb-4">
-        <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+        <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
           My Assigned Hardware &amp; Assets
         </h1>
-        <p className="text-xs text-[#667085] mt-0.5">
+        <p className="text-xs text-zinc-500 mt-0.5">
           {isLoading
             ? 'Loading assigned equipment…'
             : `Company-owned equipment currently registered under your custody (${myAssets.length} items).`}
@@ -32,20 +32,20 @@ export default function AssignedAssetsPage() {
       </div>
 
       {error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {error.message || 'Unable to load assigned hardware.'}
         </div>
       ) : null}
 
       {isLoading ? (
-        <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-10 text-center text-xs text-[#667085]">
+        <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center text-xs text-zinc-500">
           Loading assigned hardware…
         </div>
       ) : myAssets.length === 0 ? (
-        <div className="bg-white border border-[#E7EAF0] rounded-[7px] p-10 text-center">
-          <Laptop className="w-8 h-8 text-[#98A2B3] mx-auto mb-2" />
-          <div className="text-sm font-medium text-[#172033]">No Assigned Assets</div>
-          <p className="text-xs text-[#667085] mt-1">
+        <div className="bg-white border border-zinc-200 rounded-xl p-10 text-center">
+          <Laptop className="w-8 h-8 text-zinc-400 mx-auto mb-2" />
+          <div className="text-sm font-medium text-zinc-950">No Assigned Assets</div>
+          <p className="text-xs text-zinc-500 mt-1">
             You do not currently have any IT hardware assigned to your profile.
           </p>
         </div>
@@ -54,27 +54,27 @@ export default function AssignedAssetsPage() {
           {myAssets.map((asset) => (
             <div
               key={asset.assetId}
-              className="bg-white border border-[#E7EAF0] rounded-[7px] p-4 flex flex-col justify-between"
+              className="bg-white border border-zinc-200 rounded-xl p-4 flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-xs font-bold text-[#2563EB] tabular-nums bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-[5px]">
+                  <span className="text-xs font-bold text-zinc-900 font-mono tabular-nums bg-zinc-50 border border-zinc-200 px-2 py-0.5 rounded-md">
                     {asset.assetTag}
                   </span>
                   <AssetStatusBadge status={asset.status} />
                 </div>
 
-                <h2 className="text-sm font-semibold text-[#172033]">
+                <h2 className="text-sm font-semibold text-zinc-950 tracking-tight">
                   {asset.model || asset.category}
                 </h2>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-xs border-t border-[#E7EAF0] pt-3">
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs border-t border-zinc-200 pt-3">
                   <div>
-                    <span className="text-[#667085] block text-[11px]">Category</span>
-                    <span className="font-medium text-[#172033]">{asset.category}</span>
+                    <span className="text-zinc-500 block text-[11px]">Category</span>
+                    <span className="font-medium text-zinc-950 font-mono">{asset.category}</span>
                   </div>
                   <div>
-                    <span className="text-[#667085] block text-[11px]">Assigned Date</span>
-                    <span className="text-[#172033] tabular-nums">
+                    <span className="text-zinc-500 block text-[11px]">Assigned Date</span>
+                    <span className="text-zinc-950 font-mono tabular-nums">
                       {asset.assignedAt
                         ? new Date(asset.assignedAt).toLocaleDateString()
                         : '—'}
@@ -83,12 +83,12 @@ export default function AssignedAssetsPage() {
                 </div>
               </div>
 
-              <div className="mt-4 pt-3 border-t border-[#E7EAF0] flex items-center justify-end">
+              <div className="mt-4 pt-3 border-t border-zinc-200 flex items-center justify-end">
                 <Link
                   to={`${basePath}/submit-request?assetId=${asset.assetId}&subject=${encodeURIComponent(`Hardware issue with ${asset.model || asset.category} (${asset.assetTag})`)}`}
-                  className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 no-underline inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50 no-underline inline-flex items-center gap-1.5"
                 >
-                  <Wrench className="w-3.5 h-3.5 text-[#667085]" />
+                  <Wrench className="w-3.5 h-3.5 text-zinc-500" />
                   Report Hardware Issue
                 </Link>
               </div>

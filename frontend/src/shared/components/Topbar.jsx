@@ -7,6 +7,7 @@ import {
   ChevronRight,
   LogOut,
   Menu,
+  Plus,
   Search,
   Settings,
 } from 'lucide-react'
@@ -123,7 +124,7 @@ export default function Topbar({
   return (
     <header
       ref={containerRef}
-      className="h-14 bg-white border-b border-[#E7EAF0] px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shrink-0"
+      className="h-16 bg-white/95 backdrop-blur-xs border-b border-zinc-200 px-4 lg:px-6 flex items-center justify-between gap-3 sticky top-0 z-20 shrink-0"
     >
       {/* Left: Mobile Trigger & Breadcrumb */}
       <div className="flex items-center gap-3 min-w-0">
@@ -131,47 +132,51 @@ export default function Topbar({
           type="button"
           onClick={onOpenMobileSidebar}
           aria-label="Open navigation"
-          className="lg:hidden p-1.5 -ml-1.5 rounded-[6px] text-[#667085] hover:text-[#172033] hover:bg-slate-100"
+          className="lg:hidden p-1.5 -ml-1.5 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm truncate">
+        <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-xs truncate">
           <Link
             to={`${basePath}/overview`}
-            className="text-[#667085] hover:text-[#2563EB] font-medium truncate"
+            className="text-zinc-500 hover:text-zinc-900 font-medium truncate"
           >
             {activeGroup}
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 text-[#98A2B3] shrink-0" />
-          <span className="font-semibold text-[#172033] truncate">{activeLabel}</span>
+          <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+          <span className="font-semibold text-zinc-950 truncate">{activeLabel}</span>
         </nav>
+        <span className="hidden shrink-0 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1 font-mono text-[10px] tracking-wide text-zinc-500 uppercase xl:inline-flex">
+          {effectiveRole === ROLES.ADMIN ? 'Administration' : effectiveRole === ROLES.TECHNICIAN ? 'Support' : 'Employee'}
+        </span>
       </div>
 
       {/* Center: Global Search */}
       {effectiveRole !== ROLES.ADMIN ? (
-        <div className="relative flex-1 max-w-md hidden sm:block">
+        <div className="relative min-w-0 flex-1 max-w-xs hidden md:block">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               ref={searchInputRef}
               type="text"
               value={searchQuery}
               onChange={(e) => handleSearchChange(e.target.value)}
               onFocus={() => searchQuery.trim() && setIsSearchOpen(true)}
-              placeholder="Search tickets (TCK-...), assets (AST-...), or staff..."
+              aria-label="Search workspace"
+              placeholder="Search"
               autoComplete="off"
-              className="w-full h-8 pl-9 pr-10 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] text-[#172033] placeholder:text-[#98A2B3] focus:bg-white focus:border-[#2563EB] focus:outline-none transition-colors"
+              className="w-full h-8 pl-9 pr-10 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-950 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
             />
-            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-[#98A2B3] bg-white border border-[#E7EAF0] px-1.5 rounded">
+            <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-medium text-zinc-400 bg-white border border-zinc-200 px-1.5 rounded">
               /
             </kbd>
           </div>
 
           {isSearchOpen ? (
-            <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg max-h-80 overflow-y-auto z-50 divide-y divide-[#E7EAF0]">
+            <div className="absolute left-0 right-0 mt-1.5 bg-white border border-zinc-200 rounded-xl max-h-80 overflow-y-auto z-50 divide-y divide-zinc-100">
               {searchResults.length === 0 ? (
-                <div className="p-4 text-xs text-[#667085] text-center">
+                <div className="p-4 text-xs text-zinc-500 text-center">
                   No matching records found for &ldquo;<strong>{searchQuery}</strong>&rdquo;.
                 </div>
               ) : (
@@ -184,15 +189,15 @@ export default function Topbar({
                       setSearchQuery('')
                       if (item.to) navigate(item.to)
                     }}
-                    className="w-full text-left px-3 py-2 hover:bg-[#F6F8FB] flex items-center justify-between gap-2"
+                    className="w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <span className="text-xs font-semibold text-[#2563EB] tabular-nums mr-1.5">
+                      <span className="text-xs font-semibold text-zinc-900 font-mono tabular-nums mr-1.5">
                         {item.code}
                       </span>
-                      <span className="text-xs text-[#172033] truncate">{item.title}</span>
+                      <span className="text-xs text-zinc-950 truncate">{item.title}</span>
                     </div>
-                    <span className="text-[11px] text-[#667085] shrink-0">{item.type}</span>
+                    <span className="text-[11px] text-zinc-500 shrink-0">{item.type}</span>
                   </button>
                 ))
               )}
@@ -203,10 +208,18 @@ export default function Topbar({
 
       {/* Right: Workspace Switcher (Admins with Capabilities), Notifications & Account */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <Link
+          to={effectiveRole === ROLES.ADMIN ? '/admin/employees' : `${basePath}/submit-request`}
+          aria-label={effectiveRole === ROLES.ADMIN ? 'Manage access' : 'New request'}
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-900 bg-zinc-900 px-2.5 text-xs font-medium text-white hover:bg-zinc-800"
+        >
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+          <span className="hidden sm:inline">{effectiveRole === ROLES.ADMIN ? 'Manage access' : 'New request'}</span>
+        </Link>
         {canSwitchToTechnician ? (
           <Link
             to={isInTechnicianWorkspace ? '/admin/overview' : '/technician/overview'}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-xs font-medium border border-[#D1E0FF] bg-[#EFF4FF] text-[#1D4ED8] hover:bg-[#DBEAFE] transition-colors no-underline"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-zinc-200 bg-zinc-100 text-zinc-800 hover:bg-zinc-100 transition-colors no-underline"
             title={
               isInTechnicianWorkspace
                 ? 'Return to System Administration Console'
@@ -229,32 +242,32 @@ export default function Topbar({
               setIsNotifOpen((prev) => !prev)
             }}
             aria-label="Notifications"
-            className="relative p-1.5 rounded-[6px] text-[#667085] hover:text-[#172033] hover:bg-slate-100 border border-transparent hover:border-[#E7EAF0] transition-colors"
+            className="relative p-1.5 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 border border-transparent hover:border-zinc-200 transition-colors"
           >
             <Bell className="w-4 h-4" />
             {unreadCount > 0 ? (
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#2563EB] ring-2 ring-white" />
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white" />
             ) : null}
           </button>
 
           {isNotifOpen ? (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg z-50">
-              <div className="px-3.5 py-2.5 border-b border-[#E7EAF0] flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#172033]">Notifications</span>
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-zinc-200 rounded-xl z-50">
+              <div className="px-3.5 py-2.5 border-b border-zinc-200 flex items-center justify-between">
+                <span className="text-xs font-semibold text-zinc-950">Notifications</span>
                 {onMarkAllRead && unreadCount > 0 ? (
                   <button
                     type="button"
                     onClick={onMarkAllRead}
-                    className="text-[11px] font-medium text-[#2563EB] hover:underline"
+                    className="text-[11px] font-medium text-zinc-900 hover:underline"
                   >
                     Mark all read
                   </button>
                 ) : null}
               </div>
 
-              <div className="max-h-72 overflow-y-auto divide-y divide-[#E7EAF0]">
+              <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100">
                 {notifications.length === 0 ? (
-                  <div className="p-4 text-xs text-[#667085] text-center">
+                  <div className="p-4 text-xs text-zinc-500 text-center">
                     No new notifications.
                   </div>
                 ) : (
@@ -266,34 +279,34 @@ export default function Topbar({
                         setIsNotifOpen(false)
                         if (n.to) navigate(n.to)
                       }}
-                      className={`w-full text-left p-3 hover:bg-[#F6F8FB] transition-colors flex items-start gap-2.5 ${
-                        n.read ? 'opacity-75' : 'bg-blue-50/30'
+                      className={`w-full text-left p-3 hover:bg-zinc-50 transition-colors flex items-start gap-2.5 ${
+                        n.read ? 'opacity-75' : 'bg-zinc-50/70'
                       }`}
                     >
                       <span
                         className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                          n.read ? 'bg-transparent' : 'bg-[#2563EB]'
+                          n.read ? 'bg-transparent' : 'bg-rose-500'
                         }`}
                       />
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs font-semibold text-[#172033] truncate">
+                        <div className="text-xs font-semibold text-zinc-950 truncate">
                           {n.title}
                         </div>
-                        <div className="text-[11px] text-[#667085] line-clamp-2 mt-0.5">
+                        <div className="text-[11px] text-zinc-500 line-clamp-2 mt-0.5">
                           {n.body}
                         </div>
-                        <div className="text-[10px] text-[#98A2B3] mt-1">{n.time}</div>
+                        <div className="text-[10px] text-zinc-400 mt-1">{n.time}</div>
                       </div>
                     </button>
                   ))
                 )}
               </div>
 
-              <div className="px-3.5 py-2 border-t border-[#E7EAF0] bg-[#F6F8FB] text-center">
+              <div className="px-3.5 py-2 border-t border-zinc-200 bg-zinc-50 text-center">
                 <Link
                   to={`${basePath}/notifications`}
                   onClick={() => setIsNotifOpen(false)}
-                  className="text-xs font-medium text-[#2563EB] hover:underline"
+                  className="text-xs font-medium text-zinc-900 hover:underline"
                 >
                   View all notifications
                 </Link>
@@ -306,53 +319,56 @@ export default function Topbar({
         <div className="relative">
           <button
             type="button"
+            aria-label={`${displayName || 'User'} profile`}
+            aria-expanded={isAccountOpen}
+            aria-controls="topbar-profile-menu"
             onClick={() => {
               setIsNotifOpen(false)
               setIsAccountOpen((prev) => !prev)
             }}
-            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-[6px] hover:bg-slate-100 border border-transparent hover:border-[#E7EAF0] transition-colors"
+            className="flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-lg hover:bg-zinc-100 border border-transparent hover:border-zinc-200 transition-colors"
           >
             {avatarUrl ? (
               <img
                 src={avatarUrl}
                 alt={displayName || 'User'}
                 onError={() => setFailedAvatarUrl(avatarUrl)}
-                className="w-7 h-7 rounded-[6px] object-cover border border-[#E7EAF0] shrink-0"
+                className="w-7 h-7 rounded-lg object-cover border border-zinc-200 shrink-0"
               />
             ) : (
-              <div className="w-7 h-7 rounded-[6px] bg-slate-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
                 {getInitials(displayName)}
               </div>
             )}
             <div className="hidden md:block text-left leading-tight">
-              <div className="text-xs font-semibold text-[#172033]">
+              <div className="text-xs font-semibold text-zinc-950">
                 {displayName || 'User'}
               </div>
-              <div className="text-[10px] text-[#667085]">{normalizedRole}</div>
+              <div className="text-[10px] text-zinc-500 font-mono uppercase tracking-wide">{normalizedRole}</div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#98A2B3] hidden md:inline" />
+            <ChevronDown className="w-3.5 h-3.5 text-zinc-400 hidden md:inline" />
           </button>
 
           {isAccountOpen ? (
-            <div className="absolute right-0 mt-2 w-56 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg z-50 py-1.5">
-              <div className="px-3.5 py-2 border-b border-[#E7EAF0] flex items-center gap-2.5">
+            <div id="topbar-profile-menu" className="absolute right-0 mt-2 w-56 bg-white border border-zinc-200 rounded-xl z-50 py-1.5">
+              <div className="px-3.5 py-2 border-b border-zinc-200 flex items-center gap-2.5">
                 {avatarUrl ? (
                   <img
                     src={avatarUrl}
                     alt={displayName || 'User'}
                     onError={() => setFailedAvatarUrl(avatarUrl)}
-                    className="w-8 h-8 rounded-[6px] object-cover border border-[#E7EAF0] shrink-0"
+                    className="w-8 h-8 rounded-lg object-cover border border-zinc-200 shrink-0"
                   />
                 ) : (
-                  <div className="w-8 h-8 rounded-[6px] bg-slate-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
+                  <div className="w-8 h-8 rounded-lg bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center shrink-0">
                     {getInitials(displayName)}
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold text-[#172033] truncate">
+                  <div className="text-xs font-semibold text-zinc-950 truncate">
                     {displayName || 'Authenticated User'}
                   </div>
-                  <div className="text-[11px] text-[#667085] truncate">
+                  <div className="text-[11px] text-zinc-500 truncate">
                     {user?.email || ''}
                   </div>
                 </div>
@@ -362,22 +378,22 @@ export default function Topbar({
                 <Link
                   to={`${basePath}/settings`}
                   onClick={() => setIsAccountOpen(false)}
-                  className="w-full px-3.5 py-1.5 text-left text-xs text-[#172033] hover:bg-[#F6F8FB] flex items-center gap-2"
+                  className="w-full px-3.5 py-1.5 text-left text-xs text-zinc-950 hover:bg-zinc-50 flex items-center gap-2"
                 >
-                  <Settings className="w-3.5 h-3.5 text-[#667085]" />
+                  <Settings className="w-3.5 h-3.5 text-zinc-500" />
                   Account &amp; System Settings
                 </Link>
               </div>
 
               {onSignOut ? (
-                <div className="border-t border-[#E7EAF0] pt-1">
+                <div className="border-t border-zinc-200 pt-1">
                   <button
                     type="button"
                     onClick={() => {
                       setIsAccountOpen(false)
                       onSignOut()
                     }}
-                    className="w-full px-3.5 py-1.5 text-left text-xs text-red-600 hover:bg-red-50 flex items-center gap-2"
+                    className="w-full px-3.5 py-1.5 text-left text-xs text-rose-600 hover:bg-rose-50 flex items-center gap-2"
                   >
                     <LogOut className="w-3.5 h-3.5" />
                     Sign out

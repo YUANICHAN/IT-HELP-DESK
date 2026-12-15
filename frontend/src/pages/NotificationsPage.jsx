@@ -48,11 +48,11 @@ export default function NotificationsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
             Notifications &amp; Alerts
           </h1>
-          <p className="text-xs text-[#667085] mt-0.5">
-            Real-time ticket updates, SLA escalations, and asset custody notifications ({unreadCount} unread).
+          <p className="text-xs text-zinc-500 mt-0.5">
+            Ticket, SLA, and asset updates ({unreadCount} unread).
           </p>
         </div>
 
@@ -61,9 +61,9 @@ export default function NotificationsPage() {
             type="button"
             disabled={readMutation.isPending}
             onClick={markAllRead}
-            className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50 inline-flex items-center gap-1.5 self-start sm:self-auto"
+            className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50 inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
-            <CheckCheck className="w-3.5 h-3.5 text-[#2563EB]" />
+            <CheckCheck className="w-3.5 h-3.5 text-zinc-900" />
             Mark all as read
           </button>
         ) : null}
@@ -74,10 +74,10 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => setFilter('all')}
-          className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             filter === 'all'
-              ? 'bg-[#2563EB] text-white border-[#2563EB]'
-              : 'bg-white text-[#667085] border-[#E7EAF0] hover:text-[#172033]'
+              ? 'bg-zinc-900 text-white border-zinc-900'
+              : 'bg-white text-zinc-500 border-zinc-200 hover:text-zinc-950'
           }`}
         >
           All ({notifications.length})
@@ -85,10 +85,10 @@ export default function NotificationsPage() {
         <button
           type="button"
           onClick={() => setFilter('unread')}
-          className={`px-3 py-1.5 rounded-[6px] text-xs font-medium border transition-colors ${
+          className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
             filter === 'unread'
-              ? 'bg-[#2563EB] text-white border-[#2563EB]'
-              : 'bg-white text-[#667085] border-[#E7EAF0] hover:text-[#172033]'
+              ? 'bg-zinc-900 text-white border-zinc-900'
+              : 'bg-white text-zinc-500 border-zinc-200 hover:text-zinc-950'
           }`}
         >
           Unread ({unreadCount})
@@ -96,22 +96,22 @@ export default function NotificationsPage() {
       </div>
 
       {error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {error.message || 'Unable to load notifications.'}
         </div>
       ) : null}
 
       {/* Notifications List */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] divide-y divide-[#E7EAF0] overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-xl divide-y divide-zinc-100 overflow-hidden">
         {isLoading ? (
-          <div className="p-10 text-center text-xs text-[#667085]">
+          <div className="p-10 text-center text-xs text-zinc-500">
             Loading notifications…
           </div>
         ) : visibleNotifications.length === 0 ? (
           <div className="p-10 text-center">
-            <Bell className="w-7 h-7 text-[#98A2B3] mx-auto mb-2" />
-            <div className="text-sm font-medium text-[#172033]">You&rsquo;re all caught up</div>
-            <p className="text-xs text-[#667085] mt-1">
+            <Bell className="w-7 h-7 text-zinc-400 mx-auto mb-2" />
+            <div className="text-sm font-medium text-zinc-950">No notifications</div>
+            <p className="text-xs text-zinc-500 mt-1">
               No unread alerts in your queue.
             </p>
           </div>
@@ -128,33 +128,33 @@ export default function NotificationsPage() {
               <div
                 key={item.id}
                 className={`p-4 flex items-start justify-between gap-4 transition-colors ${
-                  isRead ? 'bg-white' : 'bg-blue-50/35'
+                  isRead ? 'bg-white' : 'bg-zinc-50/70'
                 }`}
               >
                 <div className="flex items-start gap-3 min-w-0">
                   <span
                     className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${
-                      isRead ? 'bg-slate-300' : 'bg-[#2563EB]'
+                      isRead ? 'bg-zinc-300' : 'bg-rose-500'
                     }`}
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-[#172033]">
+                      <span className="text-xs font-semibold text-zinc-950">
                         {item.title || item.type?.replace(/_/g, ' ') || 'Notification'}
                       </span>
                       {item.type ? (
-                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-slate-100 text-[#667085] border border-[#E7EAF0]">
+                        <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-zinc-100 text-zinc-500 border border-zinc-200">
                           {item.type}
                         </span>
                       ) : null}
                     </div>
                     {item.message || item.body ? (
-                      <p className="text-xs text-[#667085] mt-1 leading-relaxed">
+                      <p className="text-xs text-zinc-500 mt-1 leading-relaxed">
                         {item.message || item.body}
                       </p>
                     ) : null}
                     <div className="mt-2 flex items-center gap-3 text-[11px]">
-                      <span className="text-[#98A2B3] tabular-nums">
+                      <span className="text-zinc-400 font-mono tabular-nums">
                         {item.createdAt
                           ? new Date(item.createdAt).toLocaleString()
                           : ''}
@@ -165,7 +165,7 @@ export default function NotificationsPage() {
                           onClick={() => {
                             if (!isRead) readMutation.mutate(item.id)
                           }}
-                          className="font-medium text-[#2563EB] no-underline hover:underline inline-flex items-center gap-0.5"
+                          className="font-medium text-zinc-900 no-underline hover:underline inline-flex items-center gap-0.5"
                         >
                           Open record <ArrowUpRight className="w-3 h-3" />
                         </Link>
@@ -179,7 +179,7 @@ export default function NotificationsPage() {
                     type="button"
                     disabled={readMutation.isPending}
                     onClick={() => readMutation.mutate(item.id)}
-                    className="text-[11px] font-medium text-[#667085] hover:text-[#172033] shrink-0"
+                    className="text-[11px] font-medium text-zinc-500 hover:text-zinc-950 shrink-0"
                   >
                     Mark read
                   </button>

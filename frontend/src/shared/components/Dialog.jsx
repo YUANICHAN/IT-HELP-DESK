@@ -96,7 +96,7 @@ export default function Dialog({
         aria-labelledby={titleId}
         aria-modal="true"
         className={[
-          'max-h-[calc(100vh-3rem)] w-full overflow-y-auto rounded-dialog border border-border bg-surface shadow-dialog max-sm:max-h-[calc(100vh-1.5rem)]',
+          'max-h-[calc(100vh-3rem)] w-full overflow-y-auto rounded-dialog border border-border bg-surface  max-sm:max-h-[calc(100vh-1.5rem)]',
           sizeClasses[size],
         ].join(' ')}
         onKeyDown={handleKeyDown}
@@ -106,7 +106,7 @@ export default function Dialog({
       >
         <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-4 max-sm:p-4 max-sm:pb-4">
           <div className="grid gap-2">
-            <h2 className="text-xl font-semibold" id={titleId}>
+            <h2 className="font-semibold text-sm tracking-tight" id={titleId}>
               {title}
             </h2>
             {description ? (

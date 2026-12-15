@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, CircleHelp, LockKeyhole, X } from 'lucide-react'
+import { CircleHelp, LockKeyhole, X } from 'lucide-react'
 import { Outlet } from 'react-router-dom'
 import '../styles/auth.css'
 
@@ -31,36 +31,6 @@ export default function AuthLayout() {
 
   return (
     <div className="auth-shell">
-      <aside className="auth-story" aria-labelledby="auth-story-title">
-        <Brand />
-
-        <div className="auth-story-content">
-          <p className="auth-eyebrow">YOUR EVERYDAY WORKSPACE, SIMPLIFIED</p>
-          <h2 id="auth-story-title">
-            Less friction.
-            <br />
-            <span>More focus.</span>
-          </h2>
-          <p className="auth-story-description">
-            A little less admin. A little more progress. Your IT support,
-            requests, and equipment, all in one place.
-          </p>
-
-          <div className="auth-sculpture" aria-hidden="true">
-            <div className="auth-sculpture-orbit" />
-            <div className="auth-sculpture-plinth" />
-            <div className="auth-sculpture-arch auth-sculpture-arch-back" />
-            <div className="auth-sculpture-arch auth-sculpture-arch-front" />
-            <div className="auth-sculpture-sphere" />
-          </div>
-        </div>
-
-        <div className="auth-story-footer">
-          <span>Built for a better workday.</span>
-          <ArrowUpRight size={18} aria-hidden="true" />
-        </div>
-      </aside>
-
       <main className="auth-main">
         <header className="auth-main-header">
           <div className="auth-mobile-brand">
@@ -109,7 +79,7 @@ export default function AuthLayout() {
             <X size={20} aria-hidden="true" />
           </button>
         </div>
-        <h2 id="access-help-title">Let’s get you back in.</h2>
+        <h2 className="text-sm font-semibold tracking-tight" id="access-help-title">Account access assistance</h2>
         <p>
           Contact your organization’s administrator for help with a locked
           account, a password reset, or access to this workspace.

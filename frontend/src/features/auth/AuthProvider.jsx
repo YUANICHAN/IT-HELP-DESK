@@ -33,7 +33,7 @@ function BootScreen() {
       className="grid min-h-screen place-items-center p-6"
       role="status"
     >
-      <div className="grid w-full max-w-md gap-5 rounded-card border border-border bg-surface p-6 shadow-card">
+      <div className="grid w-full max-w-md gap-5 rounded-card border border-border bg-surface p-6">
         <Skeleton height="2.5rem" width="8rem" />
         <div className="grid gap-3">
           <Skeleton height="1.5rem" width="70%" />
@@ -50,7 +50,7 @@ function BootScreen() {
 function BootstrapError({ error, onRetry }) {
   return (
     <main className="grid min-h-screen place-items-center p-6">
-      <div className="w-full max-w-xl rounded-card border border-border bg-surface shadow-card">
+      <div className="w-full max-w-xl rounded-card border border-border bg-surface">
         <ErrorState
           description="Deskflow could not verify your session. This does not mean you have been signed out."
           onRetry={onRetry}

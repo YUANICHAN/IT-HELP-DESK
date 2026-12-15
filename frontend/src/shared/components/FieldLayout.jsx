@@ -11,9 +11,9 @@ export function FieldLayout({
   required,
 }) {
   return (
-    <div className="grid min-w-0 gap-2">
+    <div className="grid min-w-0 gap-1">
       <label
-        className="flex items-baseline justify-between gap-3 font-semibold text-text"
+        className="flex items-baseline justify-between gap-3 text-xs font-medium text-zinc-700"
         htmlFor={inputId}
       >
         <span>{label}</span>

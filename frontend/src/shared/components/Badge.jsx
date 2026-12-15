@@ -1,16 +1,16 @@
 const toneClasses = {
-  neutral: 'border-border-strong bg-surface-subtle text-text-secondary',
-  info: 'border-primary bg-primary-soft text-primary-hover',
-  success: 'border-success bg-success-soft text-success',
-  warning: 'border-warning bg-warning-soft text-warning',
-  danger: 'border-danger bg-danger-soft text-danger',
+  neutral: 'border-zinc-200 bg-zinc-100 text-zinc-700',
+  info: 'border-sky-200 bg-sky-50 text-sky-700',
+  success: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  warning: 'border-amber-200 bg-amber-50 text-amber-700',
+  danger: 'border-rose-200 bg-rose-50 text-rose-700',
 }
 
 export default function Badge({ children, className = '', tone = 'neutral' }) {
   return (
     <span
       className={[
-        'inline-flex min-h-7 items-center whitespace-nowrap rounded-full border px-3 py-1 text-meta font-semibold leading-tight',
+        'inline-flex items-center whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-medium leading-4',
         toneClasses[tone],
         className,
       ]

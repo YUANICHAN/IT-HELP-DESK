@@ -158,7 +158,7 @@ export default function SignInPage() {
   const brandTitle = env.appName || 'LAWFLAW'
 
   return (
-    <div className="deskcore-sign-in grid min-h-svh bg-[#FAFAFA] text-zinc-950 antialiased lg:grid-cols-2">
+    <div className="deskcore-sign-in grid min-h-svh bg-zinc-50 text-zinc-950 antialiased lg:grid-cols-2">
       <style>{signInSurfaceStyles}</style>
       <figure className="relative m-4 mr-0 hidden min-h-[calc(100svh-2rem)] overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-200 lg:block">
         <img
@@ -175,12 +175,11 @@ export default function SignInPage() {
           <p className="text-[11px] font-medium tracking-[0.18em] text-zinc-300">
             LAWFLAW
           </p>
-          <h2 className="mt-3 text-2xl font-semibold tracking-tight text-white xl:text-3xl">
-            Integrity in every detail.
+          <h2 className="mt-3 font-semibold tracking-tight text-white xl: text-sm">
+            Enterprise IT operations
           </h2>
           <p className="mt-3 max-w-sm text-xs leading-relaxed text-zinc-300 xl:text-sm">
-            A thoughtful approach to legal work, guided by discretion, clarity,
-            and a commitment to the people we serve.
+            Support requests, asset custody, and service governance for LAWFLAW teams.
           </p>
         </figcaption>
       </figure>

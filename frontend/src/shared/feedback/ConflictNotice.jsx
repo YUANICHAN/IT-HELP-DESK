@@ -15,7 +15,7 @@ export default function ConflictNotice({
     >
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-5" />
       <div className="grid gap-1">
-        <h2 className="text-base font-semibold text-inherit">{title}</h2>
+        <h2 className="text-sm font-semibold text-inherit tracking-tight">{title}</h2>
         <p>{message}</p>
       </div>
       {onReview ? (

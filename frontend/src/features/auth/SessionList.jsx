@@ -133,7 +133,7 @@ export default function SessionList() {
               </span>
               <div className="grid min-w-0 gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold">
+                  <h3 className="text-sm font-semibold tracking-tight">
                     {session.client.browser} on {session.client.operatingSystem}
                   </h3>
                   {session.isCurrent ? <Badge tone="info">Current session</Badge> : null}
@@ -142,7 +142,7 @@ export default function SessionList() {
                   <div className="flex flex-wrap gap-1">
                     <dt className="font-semibold text-text">Last active:</dt>
                     <dd>
-                      <time dateTime={session.lastSeenAt}>{formatInstant(session.lastSeenAt)}</time>
+                      <time className="font-mono" dateTime={session.lastSeenAt}>{formatInstant(session.lastSeenAt)}</time>
                     </dd>
                   </div>
                   <div className="flex flex-wrap gap-1">

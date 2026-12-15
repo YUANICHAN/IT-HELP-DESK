@@ -1,8 +1,8 @@
 import Skeleton from './Skeleton.jsx'
 
 const densityClasses = {
-  comfortable: 'min-h-14 p-4',
-  compact: 'min-h-12 p-3',
+  comfortable: 'min-h-10 px-3 py-2.5',
+  compact: 'min-h-9 px-3 py-2',
 }
 
 function getRowKey(row, rowKey) {
@@ -38,7 +38,7 @@ export default function DataTable({
       ) : null}
       <table
         aria-busy={isLoading || undefined}
-        className="w-full min-w-[46rem] text-left text-table text-text max-md:min-w-[42rem] [&_tbody_tr:last-child_td]:border-b-0"
+        className="w-full min-w-[46rem] text-left text-table text-text max-md:min-w-[42rem] [&_tbody_tr:last-child_td]:border-b-0 text-xs bg-white"
       >
         {caption ? (
           <caption
@@ -55,7 +55,7 @@ export default function DataTable({
           <tr>
             {columns.map((column) => (
               <th
-                className={`${cellClasses} border-b border-border bg-surface-subtle align-middle text-meta font-bold tracking-[0.025em] text-text-secondary uppercase`}
+                className={`${cellClasses} border-b border-border bg-zinc-50 align-middle text-[11px] font-medium tracking-wider text-zinc-500 uppercase`}
                 key={column.key}
                 scope="col"
               >
@@ -96,9 +96,9 @@ export default function DataTable({
                   <tr
                     aria-selected={selected}
                     className={[
-                      'hover:bg-primary-soft',
+                      'hover:bg-zinc-50/70',
                       selected
-                        ? 'bg-primary-soft shadow-[inset_3px_0_0_var(--color-primary)]'
+                        ? 'bg-zinc-100'
                         : '',
                     ]
                       .filter(Boolean)

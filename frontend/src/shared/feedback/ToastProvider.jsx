@@ -19,7 +19,7 @@ function Toast({ duration, id, message, onDismiss, tone }) {
   return (
     <div
       className={[
-        'pointer-events-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-card border border-border-strong bg-surface p-3 text-text shadow-dialog',
+        'pointer-events-auto grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-card border border-border-strong bg-surface p-3 text-text ',
         toneClasses[tone],
       ].join(' ')}
       role="status"

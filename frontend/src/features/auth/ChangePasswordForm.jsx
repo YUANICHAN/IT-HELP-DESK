@@ -37,10 +37,10 @@ const PasswordField = forwardRef(function PasswordField(
     <div className="space-y-1">
       <label
         htmlFor={id}
-        className="block text-xs font-semibold text-[#172033]"
+        className="block text-xs font-semibold text-zinc-950"
       >
         {label}
-        {required ? <span className="ml-0.5 text-red-600">*</span> : null}
+        {required ? <span className="ml-0.5 text-rose-600">*</span> : null}
       </label>
 
       <div className="relative">
@@ -52,11 +52,11 @@ const PasswordField = forwardRef(function PasswordField(
           aria-describedby={describedBy}
           required={required}
           className={[
-            'w-full h-9 pl-3 pr-9 text-xs bg-white border rounded-[6px] text-[#172033]',
-            'placeholder:text-[#98A2B3] focus:outline-none transition-colors',
+            'w-full h-9 pl-3 pr-9 text-xs bg-white border rounded-lg text-zinc-950',
+            'placeholder:text-zinc-400 focus:outline-none transition-colors',
             error
-              ? 'border-red-500 focus:border-red-600'
-              : 'border-[#E7EAF0] focus:border-[#2563EB]',
+              ? 'border-rose-500 focus:border-rose-600'
+              : 'border-zinc-200 focus:border-zinc-900',
           ].join(' ')}
           {...props}
         />
@@ -67,20 +67,20 @@ const PasswordField = forwardRef(function PasswordField(
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
           title={visible ? 'Hide password' : 'Show password'}
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#667085] hover:text-[#172033] rounded focus:outline-none"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-500 hover:text-zinc-950 rounded-lg focus:outline-none"
         >
           {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
         </button>
       </div>
 
       {helpText ? (
-        <p id={helpId} className="text-[11px] text-[#667085]">
+        <p id={helpId} className="text-[11px] text-zinc-500">
           {helpText}
         </p>
       ) : null}
 
       {error ? (
-        <p id={errorId} role="alert" className="text-[11px] font-medium text-red-600">
+        <p id={errorId} role="alert" className="text-[11px] font-medium text-rose-600">
           {error}
         </p>
       ) : null}
@@ -173,7 +173,7 @@ export default function ChangePasswordForm({
         message={showFormError ? passwordError(mutation.error) : null}
       />
       <Button
-        className="!min-h-8 !px-3.5 !py-1.5 !text-xs !font-medium !rounded-[6px]"
+        className="!min-h-8 !px-3.5 !py-1.5 !text-xs !font-medium !rounded-lg"
         pending={mutation.isPending}
         pendingLabel="Changing password…"
         type="submit"

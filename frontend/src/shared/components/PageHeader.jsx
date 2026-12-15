@@ -7,7 +7,7 @@ export default function PageHeader({ actions, description, eyebrow, title, title
             {eyebrow}
           </p>
         ) : null}
-        <h1 className="text-page font-semibold [overflow-wrap:anywhere]" id={titleId}>
+        <h1 className="font-semibold [overflow-wrap:anywhere] text-base tracking-tight" id={titleId}>
           {title}
         </h1>
         {description ? (

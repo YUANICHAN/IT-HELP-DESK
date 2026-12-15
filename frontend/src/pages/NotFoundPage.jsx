@@ -7,7 +7,7 @@ export default function NotFoundPage() {
     <main className="grid min-h-screen place-items-center p-6">
       <Card className="w-full max-w-lg">
         <p className="mb-2 text-meta font-bold tracking-[0.08em] text-primary-hover">404</p>
-        <h1>Page not found</h1>
+        <h1 className="text-base font-semibold tracking-tight">Page not found</h1>
         <p className="mt-3 text-text-secondary">
           The requested Deskflow page does not exist.
         </p>

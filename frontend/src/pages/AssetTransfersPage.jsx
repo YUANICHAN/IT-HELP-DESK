@@ -123,10 +123,10 @@ export default function AssetTransfersPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
             Asset Custody &amp; Approvals
           </h1>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <p className="text-xs text-zinc-500 mt-0.5">
             Assign available hardware to custodians and review pending governance approvals.
           </p>
         </div>
@@ -141,7 +141,7 @@ export default function AssetTransfersPage() {
             setModalError('')
             setIsModalOpen(true)
           }}
-          className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           Assign / Transfer Asset
@@ -149,35 +149,35 @@ export default function AssetTransfersPage() {
       </div>
 
       {approvalsQuery.error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {approvalsQuery.error.message || 'Unable to load approvals queue.'}
         </div>
       ) : null}
 
       {/* Approvals Table */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse text-xs bg-white">
             <thead>
-              <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                <th className="py-2.5 px-3">Ticket Reference</th>
-                <th className="py-2.5 px-3">Subject</th>
-                <th className="py-2.5 px-3">Round</th>
-                <th className="py-2.5 px-3">Approver</th>
-                <th className="py-2.5 px-3">Status</th>
-                {isAdmin ? <th className="py-2.5 px-3 text-right">Decision</th> : null}
+              <tr className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Ticket Reference</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Subject</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Round</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Approver</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Status</th>
+                {isAdmin ? <th className="py-2.5 px-3 text-right text-[11px] font-medium uppercase tracking-wider text-zinc-500">Decision</th> : null}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAF0] text-xs">
+            <tbody className="divide-y divide-zinc-100 text-xs">
               {approvalsQuery.isLoading ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="py-10 text-center text-[#667085]">
+                  <td colSpan={isAdmin ? 6 : 5} className="py-10 text-center text-zinc-500">
                     Loading approval queue…
                   </td>
                 </tr>
               ) : approvals.length === 0 ? (
                 <tr>
-                  <td colSpan={isAdmin ? 6 : 5} className="py-10 text-center text-[#667085]">
+                  <td colSpan={isAdmin ? 6 : 5} className="py-10 text-center text-zinc-500">
                     No pending or historical approvals found.
                   </td>
                 </tr>
@@ -188,16 +188,16 @@ export default function AssetTransfersPage() {
                     item.status === 'APPROVED'
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                       : item.status === 'REJECTED'
-                        ? 'bg-red-50 text-red-700 border-red-200'
-                        : 'bg-amber-50 text-amber-800 border-amber-200'
+                        ? 'bg-rose-50 text-rose-700 border-rose-200'
+                        : 'bg-amber-50 text-amber-700 border-amber-200'
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/90 transition-colors">
-                      <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                    <tr key={item.id} className="hover:bg-zinc-50/70 transition-colors">
+                      <td className="py-2.5 px-3 font-semibold font-mono tabular-nums whitespace-nowrap">
                         {item.ticket?.id ? (
                           <Link
                             to={`${basePath}/tickets/${item.ticket.id}`}
-                            className="text-[#2563EB] no-underline hover:underline"
+                            className="text-zinc-900 no-underline hover:underline font-mono"
                           >
                             {item.ticket.reference || item.ticket.id}
                           </Link>
@@ -205,18 +205,18 @@ export default function AssetTransfersPage() {
                           item.id
                         )}
                       </td>
-                      <td className="py-2.5 px-3 text-[#172033]">
+                      <td className="py-2.5 px-3 text-zinc-950">
                         {item.ticket?.title || 'Approval Request'}
                       </td>
-                      <td className="py-2.5 px-3 text-[#667085] tabular-nums">
+                      <td className="py-2.5 px-3 text-zinc-500 font-mono tabular-nums">
                         Round {item.round ?? 1}
                       </td>
-                      <td className="py-2.5 px-3 text-[#172033]">
+                      <td className="py-2.5 px-3 text-zinc-950">
                         {item.approver?.displayName || 'Designated Approver'}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded-[5px] text-xs font-medium border ${badgeCls}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${badgeCls}`}
                         >
                           {item.status}
                         </span>
@@ -234,7 +234,7 @@ export default function AssetTransfersPage() {
                                     decision: 'APPROVED',
                                   })
                                 }
-                                className="px-2 py-1 text-[11px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded inline-flex items-center gap-1"
+                                className="px-2 py-1 text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1"
                               >
                                 <Check className="w-3 h-3" />
                                 Approve
@@ -248,14 +248,14 @@ export default function AssetTransfersPage() {
                                     decision: 'REJECTED',
                                   })
                                 }
-                                className="px-2 py-1 text-[11px] font-medium bg-white border border-[#E7EAF0] hover:bg-red-50 hover:text-red-700 hover:border-red-200 text-[#172033] rounded inline-flex items-center gap-1"
+                                className="px-2 py-1 text-[11px] font-medium bg-white border border-zinc-200 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-zinc-950 rounded-lg inline-flex items-center gap-1"
                               >
                                 <X className="w-3 h-3" />
                                 Reject
                               </button>
                             </div>
                           ) : (
-                            <span className="text-[11px] text-[#98A2B3]">Recorded</span>
+                            <span className="text-[11px] text-zinc-400">Recorded</span>
                           )}
                         </td>
                       ) : null}
@@ -278,7 +278,7 @@ export default function AssetTransfersPage() {
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50"
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50"
             >
               Cancel
             </button>
@@ -286,7 +286,7 @@ export default function AssetTransfersPage() {
               type="submit"
               form="initiate-transfer-form"
               disabled={assignMutation.isPending}
-              className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] disabled:opacity-60"
+              className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
             >
               {assignMutation.isPending ? 'Assigning…' : 'Assign Custody'}
             </button>
@@ -295,13 +295,13 @@ export default function AssetTransfersPage() {
       >
         <form id="initiate-transfer-form" onSubmit={handleInitiateTransfer} className="space-y-3.5">
           {modalError ? (
-            <div className="p-2.5 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
               {modalError}
             </div>
           ) : null}
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Filter Available Assets
             </label>
             <input
@@ -313,10 +313,11 @@ export default function AssetTransfersPage() {
                 setCustodianId('')
                 setLocationId('')
               }}
-              placeholder="Filter by asset tag or serial number…"
-              className="w-full h-8 px-2.5 mb-2 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+              aria-label="Filter assets"
+              placeholder="Filter"
+              className="w-full h-8 px-2.5 mb-2 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:border-zinc-900 focus:outline-none"
             />
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Available Asset *
             </label>
             <select
@@ -326,7 +327,7 @@ export default function AssetTransfersPage() {
                 setCustodianId('')
                 setLocationId('')
               }}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
             >
               {availableAssets.length === 0 ? (
                 <option value="">No usable AVAILABLE assets in stock</option>
@@ -341,14 +342,14 @@ export default function AssetTransfersPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Recipient Custodian (Same Department) *
             </label>
             <select
               required
               value={custodianId}
               onChange={(e) => setCustodianId(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             >
               <option value="">
                 {eligibleCustodians.length === 0
@@ -364,13 +365,13 @@ export default function AssetTransfersPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Assigned Location (Optional)
             </label>
             <select
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             >
               <option value="">No specific location</option>
               {eligibleLocations.map((loc) => (

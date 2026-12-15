@@ -56,7 +56,7 @@ export default function ChangePasswordPage() {
         <p className="text-meta font-bold tracking-[0.06em] text-warning uppercase">
           Required account update
         </p>
-        <h1 className="text-page font-semibold" id="change-password-title">
+        <h1 className="font-semibold text-base tracking-tight" id="change-password-title">
           Change your password
         </h1>
         <p className="text-text-secondary">

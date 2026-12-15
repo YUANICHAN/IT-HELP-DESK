@@ -10,7 +10,7 @@ export default function EmptyState({ action, description, icon: Icon = Inbox, ti
         <Icon aria-hidden="true" />
       </span>
       <div className="grid max-w-[30rem] gap-2">
-        <h3 className="text-section">{title}</h3>
+        <h3 className="text-sm font-semibold tracking-tight">{title}</h3>
         {description ? <p className="text-text-secondary">{description}</p> : null}
       </div>
       {action ? <div className="flex justify-center">{action}</div> : null}

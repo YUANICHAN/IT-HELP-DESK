@@ -56,7 +56,7 @@ export default function FoundationPage() {
         <p className="mb-2 text-meta font-bold tracking-[0.08em] text-primary-hover uppercase">
           Authenticated foundation
         </p>
-        <h1 className="text-page" id="foundation-title">
+        <h1 className="text-base font-semibold tracking-tight" id="foundation-title">
           {env.appName}
         </h1>
         <p className="mt-3 max-w-2xl text-text-secondary">
@@ -77,8 +77,8 @@ export default function FoundationPage() {
                 strokeWidth={1.8}
               />
               <div>
-                <h2 className="text-base">{title}</h2>
-                <p className="mt-2 text-[0.9375rem] text-text-secondary">{description}</p>
+                <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+                <p className="mt-2 text-xs text-text-secondary">{description}</p>
               </div>
             </article>
           ))}

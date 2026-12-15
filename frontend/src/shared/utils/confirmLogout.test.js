@@ -22,7 +22,7 @@ describe('logout dialogs', () => {
     const options = fire.mock.calls[0][0]
     expect(options).toMatchObject({
       width: 440,
-      backdrop: 'rgba(15, 23, 42, 0.45)',
+      backdrop: 'rgba(24, 24, 27, 0.40)',
       buttonsStyling: false,
       confirmButtonText: 'Sign Out',
       cancelButtonText: 'Cancel',
@@ -33,8 +33,8 @@ describe('logout dialogs', () => {
     expect(options.html).toContain('&lt;ADMIN&gt;')
     expect(options.html).not.toContain('<img src=x')
     expect(options.customClass.popup).toContain('!rounded-xl')
-    expect(options.customClass.confirmButton).toContain('bg-red-600')
-    expect(options.customClass.cancelButton).toContain('border-slate-200')
+    expect(options.customClass.confirmButton).toContain('bg-zinc-900')
+    expect(options.customClass.cancelButton).toContain('border-zinc-200')
   })
 
   it('shows the signed-out toast at the top end for two seconds', () => {

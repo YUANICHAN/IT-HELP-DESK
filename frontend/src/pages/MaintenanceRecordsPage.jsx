@@ -168,10 +168,10 @@ export default function MaintenanceRecordsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-lg font-semibold text-[#172033] tracking-tight">
+          <h1 className="font-semibold text-zinc-950 tracking-tight text-base">
             Maintenance &amp; RMA Records
           </h1>
-          <p className="text-xs text-[#667085] mt-0.5">
+          <p className="text-xs text-zinc-500 mt-0.5">
             Track hardware diagnostics, vendor warranty RMAs, and active repair holds ({inMaintenanceAssets.length} under repair).
           </p>
         </div>
@@ -185,7 +185,7 @@ export default function MaintenanceRecordsPage() {
             setModalError('')
             setIsLogOpen(true)
           }}
-          className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
+          className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1.5 self-start sm:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           Send Asset for Repair
@@ -193,57 +193,57 @@ export default function MaintenanceRecordsPage() {
       </div>
 
       {underRepairQuery.error ? (
-        <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+        <div className="mb-4 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
           {underRepairQuery.error.message || 'Unable to load maintenance records.'}
         </div>
       ) : null}
 
       {/* Maintenance Table */}
-      <div className="bg-white border border-[#E7EAF0] rounded-[7px] overflow-hidden">
+      <div className="bg-white border border-zinc-200 rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse text-xs bg-white">
             <thead>
-              <tr className="bg-[#F6F8FB] border-b border-[#E7EAF0] text-[11px] font-semibold uppercase tracking-wider text-[#667085]">
-                <th className="py-2.5 px-3">Asset Tag</th>
-                <th className="py-2.5 px-3">Manufacturer / Model</th>
-                <th className="py-2.5 px-3">Category</th>
-                <th className="py-2.5 px-3">Serial Number</th>
-                <th className="py-2.5 px-3">Condition</th>
-                <th className="py-2.5 px-3">Status</th>
-                <th className="py-2.5 px-3 text-right">Action</th>
+              <tr className="bg-zinc-50 border-b border-zinc-200 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Asset Tag</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Manufacturer / Model</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Category</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Serial Number</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Condition</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Status</th>
+                <th className="py-2.5 px-3 text-right text-[11px] font-medium uppercase tracking-wider text-zinc-500">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAF0] text-xs">
+            <tbody className="divide-y divide-zinc-100 text-xs">
               {underRepairQuery.isLoading ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#667085]">
+                  <td colSpan={7} className="py-10 text-center text-zinc-500">
                     Loading assets under repair…
                   </td>
                 </tr>
               ) : inMaintenanceAssets.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-10 text-center text-[#667085]">
+                  <td colSpan={7} className="py-10 text-center text-zinc-500">
                     No assets are currently under repair.
                   </td>
                 </tr>
               ) : (
                 inMaintenanceAssets.map((asset) => (
-                  <tr key={asset.id} className="hover:bg-slate-50/90 transition-colors">
-                    <td className="py-2.5 px-3 font-semibold tabular-nums whitespace-nowrap">
+                  <tr key={asset.id} className="hover:bg-zinc-50/70 transition-colors">
+                    <td className="py-2.5 px-3 font-semibold font-mono tabular-nums whitespace-nowrap">
                       <Link
                         to={`${basePath}/assets/${asset.id}`}
-                        className="text-[#2563EB] no-underline hover:underline"
+                        className="text-zinc-900 no-underline hover:underline font-mono"
                       >
                         {asset.assetTag}
                       </Link>
                     </td>
-                    <td className="py-2.5 px-3 font-medium text-[#172033]">
+                    <td className="py-2.5 px-3 font-medium text-zinc-950 font-mono">
                       {[asset.manufacturer, asset.model].filter(Boolean).join(' ') || asset.category}
                     </td>
-                    <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-zinc-500 whitespace-nowrap font-mono">
                       {asset.category}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-[11px] text-[#667085] whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-zinc-500 whitespace-nowrap">
                       {asset.serialNumber || '—'}
                     </td>
                     <td className="py-2.5 px-3">
@@ -261,7 +261,7 @@ export default function MaintenanceRecordsPage() {
                           setCompleteReason('')
                           setCompleteError('')
                         }}
-                        className="px-2.5 py-1 text-[11px] font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded inline-flex items-center gap-1"
+                        className="px-2.5 py-1 text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1"
                       >
                         <CheckCircle2 className="w-3 h-3" />
                         Complete Repair
@@ -285,7 +285,7 @@ export default function MaintenanceRecordsPage() {
             <button
               type="button"
               onClick={() => setIsLogOpen(false)}
-              className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50"
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50"
             >
               Cancel
             </button>
@@ -293,7 +293,7 @@ export default function MaintenanceRecordsPage() {
               type="submit"
               form="send-repair-form"
               disabled={stateMutation.isPending}
-              className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] disabled:opacity-60"
+              className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
             >
               {stateMutation.isPending ? 'Saving…' : 'Place in Maintenance'}
             </button>
@@ -302,13 +302,13 @@ export default function MaintenanceRecordsPage() {
       >
         <form id="send-repair-form" onSubmit={handleSendForRepair} className="space-y-3.5">
           {modalError ? (
-            <div className="p-2.5 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
               {modalError}
             </div>
           ) : null}
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Filter Assets
             </label>
             <input
@@ -319,10 +319,11 @@ export default function MaintenanceRecordsPage() {
                 setSelectedAssetId('')
                 setTicketId('')
               }}
-              placeholder="Filter by asset tag or serial number…"
-              className="w-full h-8 px-2.5 mb-2 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+              aria-label="Filter assets"
+              placeholder="Filter"
+              className="w-full h-8 px-2.5 mb-2 text-xs bg-zinc-50 border border-zinc-200 rounded-lg focus:bg-white focus:border-zinc-900 focus:outline-none"
             />
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Target Asset (Available or Assigned) *
             </label>
             <select
@@ -331,7 +332,7 @@ export default function MaintenanceRecordsPage() {
                 setSelectedAssetId(e.target.value)
                 setTicketId('')
               }}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
             >
               {repairableAssets.length === 0 ? (
                 <option value="">No AVAILABLE or ASSIGNED assets eligible for repair</option>
@@ -347,14 +348,14 @@ export default function MaintenanceRecordsPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Active Linked Ticket *
               </label>
               <select
                 required
                 value={ticketId}
                 onChange={(e) => setTicketId(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               >
                 <option value="">
                   {linkedTicketsQuery.isLoading
@@ -372,7 +373,7 @@ export default function MaintenanceRecordsPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#172033] mb-1">
+              <label className="block text-xs font-semibold text-zinc-950 mb-1">
                 Vendor / RMA Reference
               </label>
               <input
@@ -380,13 +381,13 @@ export default function MaintenanceRecordsPage() {
                 value={reference}
                 onChange={(e) => setReference(e.target.value)}
                 placeholder="e.g. RMA-88219"
-                className="w-full h-9 px-3 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+                className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Reported Fault / Diagnostic Reason *
             </label>
             <textarea
@@ -395,7 +396,7 @@ export default function MaintenanceRecordsPage() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Describe hardware fault, diagnostic findings, or vendor warranty RMA details..."
-              className="w-full p-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              className="w-full p-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             />
           </div>
         </form>
@@ -415,7 +416,7 @@ export default function MaintenanceRecordsPage() {
             <button
               type="button"
               onClick={() => setCompletingAsset(null)}
-              className="px-3 py-1.5 text-xs font-medium bg-white border border-[#E7EAF0] rounded-[6px] text-[#172033] hover:bg-slate-50"
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50"
             >
               Cancel
             </button>
@@ -423,7 +424,7 @@ export default function MaintenanceRecordsPage() {
               type="submit"
               form="complete-repair-form"
               disabled={stateMutation.isPending}
-              className="px-3.5 py-1.5 text-xs font-medium bg-emerald-600 hover:bg-emerald-700 text-white rounded-[6px] disabled:opacity-60"
+              className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
             >
               {stateMutation.isPending ? 'Completing…' : 'Return to Available Stock'}
             </button>
@@ -432,19 +433,19 @@ export default function MaintenanceRecordsPage() {
       >
         <form id="complete-repair-form" onSubmit={handleCompleteRepair} className="space-y-3.5">
           {completeError ? (
-            <div className="p-2.5 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
+            <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
               {completeError}
             </div>
           ) : null}
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Post-Repair Condition *
             </label>
             <select
               value={completeCondition}
               onChange={(e) => setCompleteCondition(e.target.value)}
-              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
             >
               {CONDITION_OPTIONS.map((c) => (
                 <option key={c} value={c}>
@@ -455,7 +456,7 @@ export default function MaintenanceRecordsPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#172033] mb-1">
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
               Repair Resolution Summary *
             </label>
             <textarea
@@ -464,7 +465,7 @@ export default function MaintenanceRecordsPage() {
               value={completeReason}
               onChange={(e) => setCompleteReason(e.target.value)}
               placeholder="e.g. Replaced battery assembly and passed full hardware diagnostics."
-              className="w-full p-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              className="w-full p-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             />
           </div>
         </form>
