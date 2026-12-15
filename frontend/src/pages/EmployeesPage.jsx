@@ -93,7 +93,10 @@ export default function EmployeesPage() {
     enabled: isAdmin,
   })
 
-  const employees = directoryQuery.data?.employees ?? []
+  const employees = useMemo(
+    () => directoryQuery.data?.employees ?? [],
+    [directoryQuery.data?.employees],
+  )
   const departments = directoryQuery.data?.departments ?? []
 
   const selectedEmployee = useMemo(

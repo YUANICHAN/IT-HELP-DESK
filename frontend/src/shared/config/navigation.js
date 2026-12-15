@@ -170,6 +170,19 @@ export function hasAnyCapability(permissions, capabilities, departmentId) {
   })
 }
 
+export const TECHNICIAN_WORKSPACE_CAPABILITIES = [
+  'support',
+  'ticket_triage',
+  'asset_manage',
+  'asset_view',
+  'department_supervise',
+  'reporting_read',
+]
+
+export function hasTechnicianWorkspaceAccess(permissions) {
+  return hasAnyCapability(permissions, TECHNICIAN_WORKSPACE_CAPABILITIES)
+}
+
 export function navigationItemIsVisible(item, role, permissions, departmentId) {
   if (!item.roles.includes(normalizeRole(role))) return false
   if (!item.anyCapabilities) return true

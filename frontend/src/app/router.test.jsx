@@ -344,7 +344,7 @@ describe('application routes', () => {
     )
     renderWithProviders(<AppRoutes />, { route: '/technician/overview' })
 
-    expect(await screen.findByText('Authenticated foundation')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Technician Dispatch Overview' })).toBeInTheDocument()
   })
 
   it('allows scoped asset viewing while hiding management actions', async () => {
@@ -432,9 +432,9 @@ describe('application routes', () => {
     renderWithProviders(<AppRoutes />)
 
     expect(screen.getByLabelText('Loading your Deskflow session')).toBeInTheDocument()
-    expect(screen.queryByText(/welcome, synthetic requester/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/welcome back, synthetic requester/i)).not.toBeInTheDocument()
     expect(
-      await screen.findByText(/welcome, synthetic requester/i),
+      await screen.findByText(/welcome back, synthetic requester/i),
     ).toBeInTheDocument()
   })
 
@@ -450,9 +450,9 @@ describe('application routes', () => {
     renderWithProviders(<AppRoutes />, { route: '/security' })
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in to Deskflow' }),
+      await screen.findByRole('heading', { name: 'Sign in to Lawflow' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Password and sessions')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Account & Security Settings' })).not.toBeInTheDocument()
   })
 
   it('returns to a safe intended page after sign in', async () => {
@@ -476,13 +476,13 @@ describe('application routes', () => {
       ),
     )
     const { user } = renderWithProviders(<AppRoutes />, { route: '/security' })
-    await screen.findByRole('heading', { name: 'Sign in to Deskflow' })
+    await screen.findByRole('heading', { name: 'Sign in to Lawflow' })
     await user.type(screen.getByLabelText(/^Email address/i), 'requester@example.test')
     await user.type(screen.getByLabelText(/^Password/i), 'Synthetic-Password-1!')
     await user.click(screen.getByRole('button', { name: 'Sign in' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Password and sessions' }),
+      await screen.findByRole('heading', { name: 'Account & Security Settings' }),
     ).toBeInTheDocument()
   })
 
@@ -499,7 +499,7 @@ describe('application routes', () => {
     expect(
       await screen.findByRole('heading', { name: 'Change your password' }),
     ).toBeInTheDocument()
-    expect(screen.queryByText(/welcome, synthetic requester/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/welcome back, synthetic requester/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign out instead' })).toBeInTheDocument()
   })
 
@@ -542,7 +542,7 @@ describe('application routes', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Set new password' }))
 
-    expect(await screen.findByText(/welcome, synthetic requester/i)).toBeInTheDocument()
+    expect(await screen.findByText(/welcome back, synthetic requester/i)).toBeInTheDocument()
     expect(getCsrfToken()).toBe('rotated-session-csrf')
     expect(queryClient.getQueryData(ticketKeys.detail('old-private-ticket'))).toBeUndefined()
     expect(screen.queryByRole('heading', { name: 'Change your password' })).not.toBeInTheDocument()

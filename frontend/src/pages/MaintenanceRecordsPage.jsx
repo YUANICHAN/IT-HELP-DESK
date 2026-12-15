@@ -3,12 +3,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { CheckCircle2, Plus } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
-import { fetchAssets, runAssetCommand } from '../shared/api/assetsApi.js'
+import {
+  fetchAssetHistory,
+  fetchAssets,
+  runAssetCommand,
+} from '../shared/api/assetsApi.js'
 import { assetKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
 import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadges.jsx'
 import Modal from '../shared/components/Modal.jsx'
+
+const CONDITION_OPTIONS = ['GOOD', 'FAIR', 'DAMAGED', 'UNSERVICEABLE']
+const ACTIVE_REPAIR_TICKET_STATUSES = new Set([
+  'NEW',
+  'OPEN',
+  'IN_PROGRESS',
+  'WAITING_REQUESTER',
+  'WAITING_VENDOR',
+])
 
 export default function MaintenanceRecordsPage() {
   const { user } = useAuth()
@@ -17,6 +30,7 @@ export default function MaintenanceRecordsPage() {
   const basePath = getRoleBasePath(normalizeRole(user?.role))
 
   const [isLogOpen, setIsLogOpen] = useState(false)
+  const [assetSearch, setAssetSearch] = useState('')
   const [selectedAssetId, setSelectedAssetId] = useState('')
   const [ticketId, setTicketId] = useState('')
   const [reason, setReason] = useState('')
@@ -28,16 +42,53 @@ export default function MaintenanceRecordsPage() {
   const [completeReason, setCompleteReason] = useState('')
   const [completeError, setCompleteError] = useState('')
 
-  const assetsQuery = useQuery({
-    queryKey: assetKeys.list({ page: 1, limit: 100 }),
-    queryFn: ({ signal }) => fetchAssets({ page: 1, limit: 100 }, { signal }),
+  const underRepairFilters = { status: 'UNDER_REPAIR', page: 1, limit: 100 }
+  const availableFilters = {
+    status: 'AVAILABLE',
+    ...(assetSearch.trim() ? { search: assetSearch.trim() } : {}),
+    page: 1,
+    limit: 100,
+  }
+  const assignedFilters = {
+    status: 'ASSIGNED',
+    ...(assetSearch.trim() ? { search: assetSearch.trim() } : {}),
+    page: 1,
+    limit: 100,
+  }
+
+  const underRepairQuery = useQuery({
+    queryKey: assetKeys.list(underRepairFilters),
+    queryFn: ({ signal }) => fetchAssets(underRepairFilters, { signal }),
   })
 
-  const allAssets = assetsQuery.data?.assets ?? []
-  const inMaintenanceAssets = allAssets.filter(
-    (a) => a.status === 'UNDER_REPAIR' || a.status === 'IN_MAINTENANCE',
+  const availableQuery = useQuery({
+    queryKey: assetKeys.list(availableFilters),
+    queryFn: ({ signal }) => fetchAssets(availableFilters, { signal }),
+  })
+
+  const assignedQuery = useQuery({
+    queryKey: assetKeys.list(assignedFilters),
+    queryFn: ({ signal }) => fetchAssets(assignedFilters, { signal }),
+  })
+
+  const inMaintenanceAssets = underRepairQuery.data?.assets ?? []
+  const repairableAssets = [
+    ...(availableQuery.data?.assets ?? []),
+    ...(assignedQuery.data?.assets ?? []),
+  ]
+  const activeRepairAsset =
+    repairableAssets.find((a) => a.id === selectedAssetId) || repairableAssets[0] || null
+
+  const linkedTicketsQuery = useQuery({
+    queryKey: ['assets', activeRepairAsset?.id || '', 'tickets'],
+    queryFn: ({ signal }) =>
+      fetchAssetHistory(activeRepairAsset.id, 'tickets', { page: 1, limit: 50 }, { signal }),
+    enabled: Boolean(isLogOpen && activeRepairAsset?.id),
+  })
+
+  const linkedTickets = (linkedTicketsQuery.data?.tickets ?? []).filter((t) =>
+    ACTIVE_REPAIR_TICKET_STATUSES.has(t.status),
   )
-  const availableAssets = allAssets.filter((a) => a.status === 'AVAILABLE')
 
   const stateMutation = useMutation({
     mutationFn: ({ assetId, payload }) =>
@@ -45,7 +96,7 @@ export default function MaintenanceRecordsPage() {
     onSuccess: (updated, vars) => {
       queryClient.invalidateQueries({ queryKey: assetKeys.lists() })
       if (vars.payload.action === 'SEND_FOR_REPAIR') {
-        showToast(`${updated.assetTag} placed in maintenance.`)
+        showToast(`${updated.assetTag} placed in repair hold.`)
         setTicketId('')
         setReason('')
         setReference('')
@@ -72,20 +123,19 @@ export default function MaintenanceRecordsPage() {
     e.preventDefault()
     setModalError('')
 
-    const asset = availableAssets.find((a) => a.id === selectedAssetId)
-    if (!asset) {
-      setModalError('Select an available asset to send for repair.')
+    if (!activeRepairAsset) {
+      setModalError('Select an eligible asset to send for repair.')
       return
     }
     if (!ticketId.trim() || !reason.trim()) {
-      setModalError('Linked Ticket ObjectId and repair reason are required.')
+      setModalError('An active ticket linked to this asset and repair reason are required.')
       return
     }
 
     stateMutation.mutate({
-      assetId: asset.id,
+      assetId: activeRepairAsset.id,
       payload: {
-        expectedVersion: asset.version,
+        expectedVersion: activeRepairAsset.version,
         action: 'SEND_FOR_REPAIR',
         ticketId: ticketId.trim(),
         reason: reason.trim(),
@@ -122,14 +172,16 @@ export default function MaintenanceRecordsPage() {
             Maintenance &amp; RMA Records
           </h1>
           <p className="text-xs text-[#667085] mt-0.5">
-            Track hardware diagnostics, vendor warranty RMAs, and active repair holds ({inMaintenanceAssets.length} in maintenance).
+            Track hardware diagnostics, vendor warranty RMAs, and active repair holds ({inMaintenanceAssets.length} under repair).
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => {
-            setSelectedAssetId(availableAssets[0]?.id || '')
+            setAssetSearch('')
+            setSelectedAssetId(repairableAssets[0]?.id || '')
+            setTicketId('')
             setModalError('')
             setIsLogOpen(true)
           }}
@@ -140,9 +192,9 @@ export default function MaintenanceRecordsPage() {
         </button>
       </div>
 
-      {assetsQuery.error ? (
+      {underRepairQuery.error ? (
         <div className="mb-4 p-3 rounded-[6px] bg-red-50 border border-red-200 text-xs text-red-700">
-          {assetsQuery.error.message || 'Unable to load maintenance records.'}
+          {underRepairQuery.error.message || 'Unable to load maintenance records.'}
         </div>
       ) : null}
 
@@ -162,16 +214,16 @@ export default function MaintenanceRecordsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E7EAF0] text-xs">
-              {assetsQuery.isLoading ? (
+              {underRepairQuery.isLoading ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-[#667085]">
-                    Loading assets in maintenance…
+                    Loading assets under repair…
                   </td>
                 </tr>
               ) : inMaintenanceAssets.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-10 text-center text-[#667085]">
-                    No assets are currently in maintenance.
+                    No assets are currently under repair.
                   </td>
                 </tr>
               ) : (
@@ -257,19 +309,36 @@ export default function MaintenanceRecordsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#172033] mb-1">
-              Target Available Asset *
+              Filter Assets
+            </label>
+            <input
+              type="text"
+              value={assetSearch}
+              onChange={(e) => {
+                setAssetSearch(e.target.value)
+                setSelectedAssetId('')
+                setTicketId('')
+              }}
+              placeholder="Filter by asset tag or serial number…"
+              className="w-full h-8 px-2.5 mb-2 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+            />
+            <label className="block text-xs font-semibold text-[#172033] mb-1">
+              Target Asset (Available or Assigned) *
             </label>
             <select
-              value={selectedAssetId}
-              onChange={(e) => setSelectedAssetId(e.target.value)}
+              value={activeRepairAsset?.id || ''}
+              onChange={(e) => {
+                setSelectedAssetId(e.target.value)
+                setTicketId('')
+              }}
               className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
             >
-              {availableAssets.length === 0 ? (
-                <option value="">No AVAILABLE assets eligible for repair</option>
+              {repairableAssets.length === 0 ? (
+                <option value="">No AVAILABLE or ASSIGNED assets eligible for repair</option>
               ) : (
-                availableAssets.map((a) => (
+                repairableAssets.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.assetTag} — {a.model || a.category} (v{a.version})
+                    {a.assetTag} — {a.model || a.category} [{a.status}]
                   </option>
                 ))
               )}
@@ -279,16 +348,27 @@ export default function MaintenanceRecordsPage() {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-[#172033] mb-1">
-                Linked Ticket ID *
+                Active Linked Ticket *
               </label>
-              <input
-                type="text"
+              <select
                 required
                 value={ticketId}
                 onChange={(e) => setTicketId(e.target.value)}
-                placeholder="24-char Ticket ObjectId"
-                className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
-              />
+                className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+              >
+                <option value="">
+                  {linkedTicketsQuery.isLoading
+                    ? 'Loading linked tickets…'
+                    : linkedTickets.length === 0
+                      ? 'No active tickets linked to this asset'
+                      : 'Select linked ticket…'}
+                </option>
+                {linkedTickets.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.reference || t.id.slice(-6)} — {t.title} ({t.status})
+                  </option>
+                ))}
+              </select>
             </div>
 
             <div>
@@ -366,7 +446,7 @@ export default function MaintenanceRecordsPage() {
               onChange={(e) => setCompleteCondition(e.target.value)}
               className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
             >
-              {['EXCELLENT', 'GOOD', 'FAIR', 'NEEDS_REPAIR'].map((c) => (
+              {CONDITION_OPTIONS.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>

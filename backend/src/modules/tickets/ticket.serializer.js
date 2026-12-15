@@ -9,6 +9,8 @@ function safePerson(value) {
   return {
     id: idOf(value),
     ...(value.displayName ? { displayName: value.displayName } : {}),
+    ...(value.email ? { email: value.email } : {}),
+    ...(value.avatarUrl ? { avatarUrl: value.avatarUrl } : {}),
   };
 }
 

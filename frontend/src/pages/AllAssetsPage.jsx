@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
-import { createAsset, fetchAssets } from '../shared/api/assetsApi.js'
+import { createAsset, fetchAssetDirectory, fetchAssets } from '../shared/api/assetsApi.js'
 import { assetKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
 import {
@@ -15,22 +15,22 @@ import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadge
 import Modal from '../shared/components/Modal.jsx'
 
 const CATEGORY_OPTIONS = [
-  'LAPTOP',
   'DESKTOP',
-  'MONITOR',
-  'MOBILE',
-  'NETWORK',
-  'PERIPHERAL',
+  'LAPTOP',
   'PRINTER',
-  'SERVER',
+  'MONITOR',
+  'NETWORK',
+  'UPS',
   'OTHER',
 ]
+
+const CONDITION_OPTIONS = ['GOOD', 'FAIR', 'DAMAGED', 'UNSERVICEABLE']
 
 const STATUS_OPTIONS = [
   { value: '', label: 'Status: All' },
   { value: 'AVAILABLE', label: 'Available (In Stock)' },
   { value: 'ASSIGNED', label: 'Assigned' },
-  { value: 'IN_MAINTENANCE', label: 'In Maintenance' },
+  { value: 'UNDER_REPAIR', label: 'Under Repair' },
   { value: 'LOST', label: 'Lost' },
   { value: 'RETIRED', label: 'Retired' },
 ]
@@ -47,13 +47,12 @@ export default function AllAssetsPage() {
   const [page, setPage] = useState(1)
   const [isRegisterOpen, setIsRegisterOpen] = useState(false)
 
-  // Modal form state matching asset.validation.js
   const [assetTag, setAssetTag] = useState('')
   const [category, setCategory] = useState('LAPTOP')
   const [manufacturer, setManufacturer] = useState('')
   const [model, setModel] = useState('')
   const [serialNumber, setSerialNumber] = useState('')
-  const [condition, setCondition] = useState('EXCELLENT')
+  const [condition, setCondition] = useState('GOOD')
   const [departmentId, setDepartmentId] = useState(user?.departmentId || '')
   const [modalError, setModalError] = useState('')
   const canManageAssets = hasAnyCapability(
@@ -75,6 +74,13 @@ export default function AllAssetsPage() {
     queryFn: ({ signal }) => fetchAssets(queryFilters, { signal }),
   })
 
+  const directoryQuery = useQuery({
+    queryKey: ['assets', 'directory'],
+    queryFn: ({ signal }) => fetchAssetDirectory({ signal }),
+    enabled: canManageAssets,
+  })
+
+  const departments = directoryQuery.data?.departments ?? []
   const assets = data?.assets ?? []
   const pagination = data?.pagination ?? { page: 1, totalPages: 1, total: 0 }
 
@@ -87,6 +93,7 @@ export default function AllAssetsPage() {
       setManufacturer('')
       setModel('')
       setSerialNumber('')
+      setCondition('GOOD')
       setModalError('')
       setIsRegisterOpen(false)
     },
@@ -98,9 +105,9 @@ export default function AllAssetsPage() {
   function handleRegisterAsset(e) {
     e.preventDefault()
     setModalError('')
-    const effectiveDeptId = (departmentId || user?.departmentId || '').trim()
+    const effectiveDeptId = (departmentId || user?.departmentId || departments[0]?.id || '').trim()
     if (!assetTag.trim() || !effectiveDeptId) {
-      setModalError('Asset tag and department ID are required.')
+      setModalError('Asset tag and owning department are required.')
       return
     }
 
@@ -130,18 +137,21 @@ export default function AllAssetsPage() {
           </p>
         </div>
 
-        {canManageAssets ? <button
-          type="button"
-          onClick={() => {
-            setDepartmentId(user?.departmentId || '')
-            setModalError('')
-            setIsRegisterOpen(true)
-          }}
-          className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          Register Asset
-        </button> : null}
+        {canManageAssets ? (
+          <button
+            type="button"
+            onClick={() => {
+              setDepartmentId(user?.departmentId || departments[0]?.id || '')
+              setCondition('GOOD')
+              setModalError('')
+              setIsRegisterOpen(true)
+            }}
+            className="px-3.5 py-1.5 text-xs font-medium bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded-[6px] inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            Register Asset
+          </button>
+        ) : null}
       </div>
 
       {/* Filter Toolbar */}
@@ -416,7 +426,7 @@ export default function AllAssetsPage() {
                 onChange={(e) => setCondition(e.target.value)}
                 className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
               >
-                {['EXCELLENT', 'GOOD', 'FAIR', 'NEEDS_REPAIR'].map((c) => (
+                {CONDITION_OPTIONS.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -427,16 +437,21 @@ export default function AllAssetsPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#172033] mb-1">
-              Owning Department ID *
+              Owning Department *
             </label>
-            <input
-              type="text"
+            <select
               required
               value={departmentId}
               onChange={(e) => setDepartmentId(e.target.value)}
-              placeholder="24-char Department ObjectId"
-              className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
-            />
+              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+            >
+              <option value="">Select department…</option>
+              {departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name} ({dept.code})
+                </option>
+              ))}
+            </select>
           </div>
         </form>
       </Modal>

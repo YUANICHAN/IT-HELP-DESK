@@ -22,6 +22,50 @@ const TICKET_STATUS_OPTIONS = [
   { value: 'CANCELLED', label: 'Cancelled' },
 ]
 
+function getInitials(name) {
+  if (!name) return '?'
+  const parts = name.trim().split(/\s+/)
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+}
+
+function UserProfileCell({ user, fallbackText = '—', isMuted = false }) {
+  if (!user?.displayName) {
+    return (
+      <span className={isMuted ? 'text-[#98A2B3] italic' : 'text-[#667085]'}>
+        {fallbackText}
+      </span>
+    )
+  }
+
+  const avatarSrc = user.avatarUrl || user.profilePicture || user.avatar || null
+
+  return (
+    <div className="inline-flex items-center gap-2 min-w-0">
+      {avatarSrc ? (
+        <img
+          src={avatarSrc}
+          alt={user.displayName}
+          className="w-6 h-6 rounded-full object-cover border border-[#E7EAF0] shrink-0"
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="w-6 h-6 rounded-full bg-[#EFF4FF] text-[#2563EB] border border-[#D1E0FF] text-[10px] font-semibold inline-flex items-center justify-center shrink-0"
+        >
+          {getInitials(user.displayName)}
+        </span>
+      )}
+      <div className="min-w-0 leading-tight">
+        <div className="text-[#172033] font-medium truncate">{user.displayName}</div>
+        {user.email ? (
+          <div className="text-[11px] text-[#667085] truncate">{user.email}</div>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
 export default function TicketsListPage({ onlyAssignedToMe = false }) {
   const { user } = useAuth()
   const normalizedRole = normalizeRole(user?.role)
@@ -225,8 +269,8 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                     <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
                       {t.type}
                     </td>
-                    <td className="py-2.5 px-3 text-[#172033] whitespace-nowrap">
-                      {t.requester?.displayName || '—'}
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <UserProfileCell user={t.requester} />
                     </td>
                     <td className="py-2.5 px-3 text-[#667085] whitespace-nowrap">
                       {t.requesterDepartment?.name || t.requesterDepartment?.code || '—'}
@@ -235,13 +279,11 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                       <PriorityBadge priority={t.priority} />
                     </td>
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      {t.assignee?.displayName ? (
-                        <span className="text-[#172033] font-medium">
-                          {t.assignee.displayName}
-                        </span>
-                      ) : (
-                        <span className="text-[#98A2B3] italic">Unassigned</span>
-                      )}
+                      <UserProfileCell
+                        user={t.assignee}
+                        fallbackText="Unassigned"
+                        isMuted
+                      />
                     </td>
                     <td className="py-2.5 px-3">
                       <TicketStatusBadge status={t.status} />

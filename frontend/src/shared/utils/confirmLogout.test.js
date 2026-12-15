@@ -33,7 +33,7 @@ describe('logout dialogs', () => {
     expect(options.html).toContain('&lt;ADMIN&gt;')
     expect(options.html).not.toContain('<img src=x')
     expect(options.customClass.popup).toContain('!rounded-xl')
-    expect(options.customClass.confirmButton).toContain('bg-blue-600')
+    expect(options.customClass.confirmButton).toContain('bg-red-600')
     expect(options.customClass.cancelButton).toContain('border-slate-200')
   })
 

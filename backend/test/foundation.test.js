@@ -160,6 +160,15 @@ async function testModelInvariants() {
       role: "TECHNICIAN",
       accountStatus: "ACTIVE",
     });
+    const employee = await User.create({
+      organization: organization._id,
+      department: department._id,
+      displayName: "Test Employee",
+      email: "employee@example.com",
+      passwordHash,
+      role: "EMPLOYEE",
+      accountStatus: "ACTIVE",
+    });
     const otherAdministrator = await User.create({
       organization: otherOrganization._id,
       department: otherDepartment._id,
@@ -231,19 +240,9 @@ async function testModelInvariants() {
     await assert.rejects(
       AccessGrant.create({
         organization: organization._id,
-        user: supervisor._id,
+        user: employee._id,
         capability: "support",
         department: department._id,
-        grantedBy: administrator._id,
-      }),
-      /cannot be granted/u,
-    );
-
-    await assert.rejects(
-      AccessGrant.create({
-        organization: organization._id,
-        user: administrator._id,
-        capability: "asset_manage",
         grantedBy: administrator._id,
       }),
       /cannot be granted/u,

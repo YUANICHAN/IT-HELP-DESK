@@ -8,7 +8,6 @@ import {
   Laptop,
   LogOut,
   RotateCcw,
-  ShieldCheck,
   Trash2,
   UserRound,
 } from 'lucide-react'
@@ -54,14 +53,10 @@ export default function SecurityPage() {
   const [profileError, setProfileError] = useState('')
 
   useEffect(() => {
-    if (!pendingAvatarFile) {
-      setPendingPreviewUrl('')
-      return undefined
+    return () => {
+      if (pendingPreviewUrl) URL.revokeObjectURL(pendingPreviewUrl)
     }
-    const objectUrl = URL.createObjectURL(pendingAvatarFile)
-    setPendingPreviewUrl(objectUrl)
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [pendingAvatarFile])
+  }, [pendingPreviewUrl])
 
   const initials = displayName
     .split(' ')
@@ -72,7 +67,7 @@ export default function SecurityPage() {
 
   const effectivePreviewUrl = pendingRemoveAvatar
     ? ''
-    : pendingPreviewUrl || savedAvatarUrl
+    : (pendingAvatarFile ? pendingPreviewUrl : '') || savedAvatarUrl
 
   const hasUnsavedChanges =
     Boolean(pendingAvatarFile) ||
@@ -97,12 +92,14 @@ export default function SecurityPage() {
 
     setPendingRemoveAvatar(false)
     setPendingAvatarFile(file)
+    setPendingPreviewUrl(URL.createObjectURL(file))
   }
 
   function handleStageRemoveAvatar() {
     setProfileError('')
     if (pendingAvatarFile) {
       setPendingAvatarFile(null)
+      setPendingPreviewUrl('')
     } else if (savedAvatarUrl) {
       setPendingRemoveAvatar(true)
     }
@@ -111,6 +108,7 @@ export default function SecurityPage() {
   function handleDiscardPhotoChanges() {
     setProfileError('')
     setPendingAvatarFile(null)
+    setPendingPreviewUrl('')
     setPendingRemoveAvatar(false)
   }
 
@@ -158,6 +156,7 @@ export default function SecurityPage() {
       await queryClient.invalidateQueries({ queryKey: authKeys.me() })
 
       setPendingAvatarFile(null)
+      setPendingPreviewUrl('')
       setPendingRemoveAvatar(false)
       showToast('Profile changes saved.')
     } catch (err) {

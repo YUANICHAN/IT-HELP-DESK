@@ -20,6 +20,10 @@ async function runAssetMutation({ scope, path, method = 'POST', body }) {
   }
 }
 
+export async function fetchAssetDirectory({ signal } = {}) {
+  return httpClient.get('/assets/directory', { signal })
+}
+
 export async function fetchAssets(query = {}, { signal } = {}) {
   return httpClient.get('/assets', { query, signal })
 }

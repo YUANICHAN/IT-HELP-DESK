@@ -61,7 +61,7 @@ describe('SessionList', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Revoke and sign out' }))
 
     expect(
-      await screen.findByRole('heading', { name: 'Sign in to Deskflow' }),
+      await screen.findByRole('heading', { name: 'Sign in to Lawflow' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Your current session was revoked.')).toBeInTheDocument()
   })

@@ -65,7 +65,7 @@ export default function SignInForm({ onSuccess }) {
   return (
     <form
       aria-describedby={formError ? 'sign-in-form-error' : undefined}
-      className="grid gap-5"
+      className="deskcore-sign-in-form grid gap-4"
       noValidate
       onSubmit={handleSubmit(submit)}
     >
@@ -74,6 +74,7 @@ export default function SignInForm({ onSuccess }) {
         error={errors.email?.message}
         inputMode="email"
         label="Email address"
+        placeholder="you@company.com"
         maxLength={320}
         required
         type="email"
@@ -93,6 +94,7 @@ export default function SignInForm({ onSuccess }) {
           className="pr-10"
           error={errors.password?.message}
           label="Password"
+          placeholder="Enter your password"
           maxLength={1024}
           required
           type={showPassword ? 'text' : 'password'}
@@ -109,7 +111,7 @@ export default function SignInForm({ onSuccess }) {
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
           onClick={() => setShowPassword((visible) => !visible)}
-          className="absolute right-0 top-[29px] flex h-10 w-10 items-center justify-center text-[#64748B] hover:text-[#111827] focus:outline-none transition-colors"
+          className="absolute top-5 right-0.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:text-zinc-900"
         >
           {showPassword ? (
             <EyeOff className="h-4 w-4" aria-hidden="true" />
@@ -122,7 +124,7 @@ export default function SignInForm({ onSuccess }) {
       <FormError id="sign-in-form-error" message={formError} />
 
       <Button
-        className="bg-[#111827] hover:bg-[#1E293B] text-white"
+        className="w-full rounded-lg bg-zinc-900 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800"
         disabled={isThrottled}
         pending={mutation.isPending}
         pendingLabel="Signing in…"

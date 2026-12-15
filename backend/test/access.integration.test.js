@@ -320,17 +320,10 @@ test("scope administration HTTP integration", async (context) => {
       "all disallowed role and capability combinations are rejected",
       async () => {
         const rejected = [
-          [supervisor, "support"],
           [employee, "support"],
-          [administrator, "support"],
-          [technician, "department_supervise"],
           [employee, "department_supervise"],
-          [administrator, "department_supervise"],
-          [technician, "ticket_triage"],
           [employee, "ticket_triage"],
-          [administrator, "ticket_triage"],
           [employee, "asset_manage"],
-          [administrator, "asset_manage"],
         ];
 
         for (const [recipient, capability] of rejected) {

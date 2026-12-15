@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Check, Plus, X } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
-import { fetchAssets, runAssetCommand } from '../shared/api/assetsApi.js'
+import { fetchAssetDirectory, fetchAssets, runAssetCommand } from '../shared/api/assetsApi.js'
 import { decideApproval, fetchApprovals } from '../shared/api/operationsApi.js'
 import { approvalKeys, assetKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
@@ -19,6 +19,7 @@ export default function AssetTransfersPage() {
   const isAdmin = normalizedRole === ROLES.ADMIN
 
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [assetSearch, setAssetSearch] = useState('')
   const [selectedAssetId, setSelectedAssetId] = useState('')
   const [custodianId, setCustodianId] = useState('')
   const [locationId, setLocationId] = useState('')
@@ -29,15 +30,40 @@ export default function AssetTransfersPage() {
     queryFn: ({ signal }) => fetchApprovals({ page: 1, limit: 50 }, { signal }),
   })
 
+  const availableAssetsFilters = {
+    status: 'AVAILABLE',
+    ...(assetSearch.trim() ? { search: assetSearch.trim() } : {}),
+    page: 1,
+    limit: 100,
+  }
+
   const assetsQuery = useQuery({
-    queryKey: assetKeys.list({ page: 1, limit: 100 }),
-    queryFn: ({ signal }) => fetchAssets({ page: 1, limit: 100 }, { signal }),
+    queryKey: assetKeys.list(availableAssetsFilters),
+    queryFn: ({ signal }) => fetchAssets(availableAssetsFilters, { signal }),
   })
 
+  const directoryQuery = useQuery({
+    queryKey: ['assets', 'directory'],
+    queryFn: ({ signal }) => fetchAssetDirectory({ signal }),
+  })
+
+  const allUsers = directoryQuery.data?.users ?? []
+  const allLocations = directoryQuery.data?.locations ?? []
   const approvals = approvalsQuery.data?.approvals ?? []
-  const availableAssets = (assetsQuery.data?.assets ?? []).filter(
-    (a) => a.status === 'AVAILABLE',
+  const availableAssets = (assetsQuery.data?.assets ?? []).filter((a) =>
+    ['GOOD', 'FAIR'].includes(a.condition),
   )
+
+  const activeAsset =
+    availableAssets.find((a) => a.id === selectedAssetId) || availableAssets[0] || null
+  const eligibleCustodians = activeAsset
+    ? allUsers.filter(
+        (u) => u.role === 'EMPLOYEE' && u.departmentId === activeAsset.departmentId,
+      )
+    : []
+  const eligibleLocations = activeAsset
+    ? allLocations.filter((l) => l.departmentId === activeAsset.departmentId)
+    : []
 
   const assignMutation = useMutation({
     mutationFn: ({ assetId, payload }) =>
@@ -73,20 +99,19 @@ export default function AssetTransfersPage() {
     e.preventDefault()
     setModalError('')
 
-    const asset = availableAssets.find((a) => a.id === selectedAssetId)
-    if (!asset) {
-      setModalError('Select an available asset to assign.')
+    if (!activeAsset) {
+      setModalError('Select an available asset in GOOD or FAIR condition.')
       return
     }
     if (!custodianId.trim()) {
-      setModalError('Recipient custodian ObjectId is required.')
+      setModalError('Please select a recipient custodian.')
       return
     }
 
     assignMutation.mutate({
-      assetId: asset.id,
+      assetId: activeAsset.id,
       payload: {
-        expectedVersion: asset.version,
+        expectedVersion: activeAsset.version,
         custodianId: custodianId.trim(),
         ...(locationId.trim() ? { locationId: locationId.trim() } : {}),
       },
@@ -109,7 +134,10 @@ export default function AssetTransfersPage() {
         <button
           type="button"
           onClick={() => {
+            setAssetSearch('')
             setSelectedAssetId(availableAssets[0]?.id || '')
+            setCustodianId('')
+            setLocationId('')
             setModalError('')
             setIsModalOpen(true)
           }}
@@ -274,19 +302,38 @@ export default function AssetTransfersPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#172033] mb-1">
+              Filter Available Assets
+            </label>
+            <input
+              type="text"
+              value={assetSearch}
+              onChange={(e) => {
+                setAssetSearch(e.target.value)
+                setSelectedAssetId('')
+                setCustodianId('')
+                setLocationId('')
+              }}
+              placeholder="Filter by asset tag or serial number…"
+              className="w-full h-8 px-2.5 mb-2 text-xs bg-[#F6F8FB] border border-[#E7EAF0] rounded-[6px] focus:bg-white focus:border-[#2563EB] focus:outline-none"
+            />
+            <label className="block text-xs font-semibold text-[#172033] mb-1">
               Available Asset *
             </label>
             <select
-              value={selectedAssetId}
-              onChange={(e) => setSelectedAssetId(e.target.value)}
+              value={activeAsset?.id || ''}
+              onChange={(e) => {
+                setSelectedAssetId(e.target.value)
+                setCustodianId('')
+                setLocationId('')
+              }}
               className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px]"
             >
               {availableAssets.length === 0 ? (
-                <option value="">No AVAILABLE assets in stock</option>
+                <option value="">No usable AVAILABLE assets in stock</option>
               ) : (
                 availableAssets.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.assetTag} — {a.model || a.category} (v{a.version})
+                    {a.assetTag} — {a.model || a.category} ({a.condition})
                   </option>
                 ))
               )}
@@ -295,29 +342,43 @@ export default function AssetTransfersPage() {
 
           <div>
             <label className="block text-xs font-semibold text-[#172033] mb-1">
-              Custodian User ID *
+              Recipient Custodian (Same Department) *
             </label>
-            <input
-              type="text"
+            <select
               required
               value={custodianId}
               onChange={(e) => setCustodianId(e.target.value)}
-              placeholder="24-char User ObjectId"
-              className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
-            />
+              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+            >
+              <option value="">
+                {eligibleCustodians.length === 0
+                  ? 'No active employees in asset department'
+                  : 'Select recipient employee…'}
+              </option>
+              {eligibleCustodians.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.displayName} ({u.email})
+                </option>
+              ))}
+            </select>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[#172033] mb-1">
-              Location ID (Optional)
+              Assigned Location (Optional)
             </label>
-            <input
-              type="text"
+            <select
               value={locationId}
               onChange={(e) => setLocationId(e.target.value)}
-              placeholder="24-char Location ObjectId"
-              className="w-full h-9 px-3 text-xs font-mono bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
-            />
+              className="w-full h-9 px-2.5 text-xs bg-white border border-[#E7EAF0] rounded-[6px] focus:border-[#2563EB] focus:outline-none"
+            >
+              <option value="">No specific location</option>
+              {eligibleLocations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name}{loc.code ? ` (${loc.code})` : ''}
+                </option>
+              ))}
+            </select>
           </div>
         </form>
       </Modal>

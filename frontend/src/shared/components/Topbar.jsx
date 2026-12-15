@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
+  ArrowLeftRight,
   Bell,
   ChevronDown,
   ChevronRight,
@@ -9,7 +10,14 @@ import {
   Search,
   Settings,
 } from 'lucide-react'
-import { NAV_GROUPS, ROLES, getRoleBasePath, normalizeRole } from '../config/navigation.js'
+import { useAuth } from '../../features/auth/useAuth.js'
+import {
+  NAV_GROUPS,
+  ROLES,
+  getRoleBasePath,
+  hasTechnicianWorkspaceAccess,
+  normalizeRole,
+} from '../config/navigation.js'
 
 function getInitials(name = '') {
   return name
@@ -22,6 +30,7 @@ function getInitials(name = '') {
 
 export default function Topbar({
   user,
+  permissions: permissionsProp,
   onOpenMobileSidebar,
   onSignOut,
   notifications = [],
@@ -30,8 +39,17 @@ export default function Topbar({
 }) {
   const location = useLocation()
   const navigate = useNavigate()
+  const auth = useAuth()
+  const permissions = permissionsProp ?? auth?.identity?.permissions ?? []
+
   const normalizedRole = normalizeRole(user?.role)
-  const basePath = getRoleBasePath(normalizedRole)
+  const canSwitchToTechnician =
+    normalizedRole === ROLES.ADMIN && hasTechnicianWorkspaceAccess(permissions)
+  const isInTechnicianWorkspace =
+    canSwitchToTechnician && location.pathname.startsWith('/technician')
+
+  const effectiveRole = isInTechnicianWorkspace ? ROLES.TECHNICIAN : normalizedRole
+  const basePath = getRoleBasePath(effectiveRole)
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
@@ -43,7 +61,6 @@ export default function Topbar({
   const searchInputRef = useRef(null)
   const containerRef = useRef(null)
 
-  // Keyboard shortcuts: '/' to focus search, 'Escape' to close popovers
   useEffect(() => {
     function handleKeyDown(e) {
       const tag = document.activeElement?.tagName
@@ -61,7 +78,6 @@ export default function Topbar({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [])
 
-  // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(e) {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -74,7 +90,6 @@ export default function Topbar({
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // Derive breadcrumb from current route
   const currentSegment = location.pathname.replace(basePath, '').replace(/^\/+/, '').split('/')[0] || 'overview'
   let activeGroup = 'Workspace'
   let activeLabel = 'Overview'
@@ -134,7 +149,7 @@ export default function Topbar({
       </div>
 
       {/* Center: Global Search */}
-      {normalizedRole !== ROLES.ADMIN ? (
+      {effectiveRole !== ROLES.ADMIN ? (
         <div className="relative flex-1 max-w-md hidden sm:block">
           <div className="relative">
             <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -153,7 +168,6 @@ export default function Topbar({
             </kbd>
           </div>
 
-          {/* Search Results Dropdown */}
           {isSearchOpen ? (
             <div className="absolute left-0 right-0 mt-1.5 bg-white border border-[#E7EAF0] rounded-[7px] shadow-lg max-h-80 overflow-y-auto z-50 divide-y divide-[#E7EAF0]">
               {searchResults.length === 0 ? (
@@ -187,8 +201,25 @@ export default function Topbar({
         </div>
       ) : null}
 
-      {/* Right: Notifications & User Account Dropdown */}
+      {/* Right: Workspace Switcher (Admins with Capabilities), Notifications & Account */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {canSwitchToTechnician ? (
+          <Link
+            to={isInTechnicianWorkspace ? '/admin/overview' : '/technician/overview'}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[6px] text-xs font-medium border border-[#D1E0FF] bg-[#EFF4FF] text-[#1D4ED8] hover:bg-[#DBEAFE] transition-colors no-underline"
+            title={
+              isInTechnicianWorkspace
+                ? 'Return to System Administration Console'
+                : 'Switch to Operational Technician Workspace'
+            }
+          >
+            <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">
+              {isInTechnicianWorkspace ? 'Admin Console' : 'Technician Workspace'}
+            </span>
+          </Link>
+        ) : null}
+
         {/* Notifications Popover */}
         <div className="relative">
           <button

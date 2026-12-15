@@ -1,10 +1,11 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { X } from 'lucide-react'
 import { env } from '../config/env.js'
 import {
   ROLES,
   getRoleBasePath,
   getVisibleNavigationGroups,
+  hasTechnicianWorkspaceAccess,
   normalizeRole,
 } from '../config/navigation.js'
 
@@ -16,9 +17,16 @@ export default function Sidebar({
   onClose,
   counts = {},
 }) {
+  const location = useLocation()
   const normalizedRole = normalizeRole(role)
-  const basePath = getRoleBasePath(normalizedRole)
-  const navigationGroups = getVisibleNavigationGroups(role, permissions, departmentId)
+  const isAdminInTechnicianView =
+    normalizedRole === ROLES.ADMIN &&
+    location.pathname.startsWith('/technician') &&
+    hasTechnicianWorkspaceAccess(permissions)
+
+  const effectiveRole = isAdminInTechnicianView ? ROLES.TECHNICIAN : normalizedRole
+  const basePath = getRoleBasePath(effectiveRole)
+  const navigationGroups = getVisibleNavigationGroups(effectiveRole, permissions, departmentId)
 
   return (
     <>

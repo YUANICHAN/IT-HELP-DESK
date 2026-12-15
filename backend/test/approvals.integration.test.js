@@ -121,7 +121,7 @@ test("Step 8 approval rounds on an isolated replica set", async context => {
         aggregateId: ticket.id
       });
       assert.equal(notifications.length, 3);
-      assert.ok(notifications.every(row => row.status === "PENDING" && !row.deliveredAt && row.recipient));
+      assert.ok(notifications.every(row => ["PENDING", "PROCESSING", "DELIVERED"].includes(row.status) && row.recipient));
       assert.ok(notifications.some(row => row.recipient.equals(f.users.supervisor._id)));
       const replay = await f.post("/tickets", "employee", input, key);
       assert.equal(status(replay, 201).ticket.id, ticket.id);

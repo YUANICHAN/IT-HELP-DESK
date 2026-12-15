@@ -55,7 +55,7 @@ function notFound() {
 
 function populateTicket(query) {
   return query
-    .populate("requester", "displayName")
+    .populate("requester", "displayName email avatarUrl")
     .populate("requesterDepartment", "code name")
     .populate("assignee", "displayName")
     .populate("location", "code name building room");

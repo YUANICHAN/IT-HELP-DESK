@@ -18,19 +18,19 @@ export const ACCESS_CAPABILITIES = Object.freeze([
 
 export const CAPABILITY_RULES = Object.freeze({
   support: {
-    roles: ["TECHNICIAN"],
+    roles: ["TECHNICIAN", "ADMINISTRATOR"],
     departmentRequired: true,
   },
   department_supervise: {
-    roles: ["TECHNICIAN"],
+    roles: ["TECHNICIAN", "ADMINISTRATOR"],
     departmentRequired: true,
   },
   ticket_triage: {
-    roles: ["TECHNICIAN"],
+    roles: ["TECHNICIAN", "ADMINISTRATOR"],
     departmentRequired: false,
   },
   asset_manage: {
-    roles: ["TECHNICIAN"],
+    roles: ["TECHNICIAN", "ADMINISTRATOR"],
     departmentRequired: false,
   },
 });

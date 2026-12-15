@@ -14,6 +14,7 @@ import { useAuth } from '../features/auth/useAuth.js'
 import {
   getRoleBasePath,
   hasAnyCapability,
+  hasTechnicianWorkspaceAccess,
   normalizeRole,
   ROLES,
 } from '../shared/config/navigation.js'
@@ -62,11 +63,22 @@ function RoleHomeRedirect() {
 }
 
 function RoleWorkspaceGuard({ role }) {
-  const { user } = useAuth()
-  if (normalizeRole(user?.role) !== role) {
-    return <Navigate to={`${getRoleBasePath(user?.role)}/overview`} replace />
+  const { user, identity } = useAuth()
+  const normalizedUserRole = normalizeRole(user?.role)
+
+  if (normalizedUserRole === role) {
+    return <Outlet />
   }
-  return <Outlet />
+
+  if (
+    role === ROLES.TECHNICIAN &&
+    normalizedUserRole === ROLES.ADMIN &&
+    hasTechnicianWorkspaceAccess(identity?.permissions)
+  ) {
+    return <Outlet />
+  }
+
+  return <Navigate to={`${getRoleBasePath(user?.role)}/overview`} replace />
 }
 
 function TechnicianCapabilityGuard({ anyOf, departmentScoped = false }) {
