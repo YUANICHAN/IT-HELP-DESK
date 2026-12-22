@@ -3,6 +3,7 @@ import {
   listNotifications,
   markNotificationRead,
   markAllNotificationsRead,
+  deleteReadNotification,
 } from "./notification.service.js";
 import { validateNotificationQuery } from "./notification.validation.js";
 
@@ -24,4 +25,11 @@ export async function read(req, res) {
 export async function readAll(req, res) {
   if (req.body !== undefined) requireExactObject(req.body, [], []);
   res.status(200).json({ data: await markAllNotificationsRead(req.auth) });
+}
+
+export async function remove(req, res) {
+  if (req.body !== undefined) requireExactObject(req.body, [], []);
+  res.status(200).json({
+    data: await deleteReadNotification(req.auth, req.params.id),
+  });
 }

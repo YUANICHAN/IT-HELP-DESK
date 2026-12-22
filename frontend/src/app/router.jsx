@@ -216,6 +216,8 @@ export function AppRoutes() {
                 <Route path="tickets/:ticketId" element={<TicketDetailsPage />} />
                 <Route path="submit-request" element={<SubmitRequestPage />} />
                 <Route path="assigned-assets" element={<AssignedAssetsPage />} />
+                <Route path="assets" element={<Navigate to="assigned-assets" replace />} />
+                <Route path="assets/:assetTag" element={<AssetDetailsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
               </Route>

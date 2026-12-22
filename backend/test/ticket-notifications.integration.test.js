@@ -36,7 +36,12 @@ test("new-ticket and critical-priority alerts reach eligible technicians and lin
     assert.equal(critical.metadata.priority, "P1");
     assert.equal(critical.resource.link, `/api/v1/tickets/${first.id}`);
     assert.equal((await f.request(`/notifications/${critical.id}/read`, { actor: "peer", method: "POST", body: {} })).status, 404);
+    assert.equal((await f.request(`/notifications/${critical.id}`, { actor: "tech", method: "DELETE", body: {} })).status, 409);
     assert.ok(data(await f.request(`/notifications/${critical.id}/read`, { actor: "tech", method: "POST", body: {} })).notification.readAt);
+    assert.equal((await f.request(`/notifications/${critical.id}`, { actor: "peer", method: "DELETE", body: {} })).status, 404);
+    assert.equal((await f.request(`/notifications/${critical.id}`, { actor: "tech", method: "DELETE", body: {}, headers: { "X-CSRF-Token": "invalid" } })).status, 403);
+    assert.equal(data(await f.request(`/notifications/${critical.id}`, { actor: "tech", method: "DELETE", body: {} })).deleted, true);
+    assert.equal(data(await f.request("/notifications", { actor: "tech" })).notifications.some((notification) => notification.id === critical.id), false);
     const otherUnread = data(await f.request("/notifications", { actor: "tech2" })).unreadTotal;
     assert.equal((await f.request("/notifications/read-all", { actor: "tech", method: "POST", body: {}, headers: { "X-CSRF-Token": "invalid" } })).status, 403);
     assert.ok(data(await f.request("/notifications/read-all", { actor: "tech", method: "POST", body: {} })).updated >= 1);

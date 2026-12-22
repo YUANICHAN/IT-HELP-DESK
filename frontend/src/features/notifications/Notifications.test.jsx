@@ -38,10 +38,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function renderFeed(route = '/technician/tickets', initial = []) {
-  const identity = authFixture({ user: { id: 'technician-1', role: 'TECHNICIAN', departmentId: 'dept-1' } })
+function renderFeed(route = '/technician/tickets', initial = [], role = 'TECHNICIAN') {
+  const userId = role === 'EMPLOYEE' ? 'employee-1' : 'technician-1'
+  const identity = authFixture({ user: { id: userId, role, departmentId: 'dept-1' } })
   identity.permissions = [{ id: 'support-1', capability: 'support', scope: { type: 'DEPARTMENT', departmentId: 'dept-1' } }]
-  const state = { notifications: initial.map((notification) => ({ ...notification })), reads: [], detailReads: [] }
+  const state = { notifications: initial.map((notification) => ({ ...notification })), reads: [], deletes: [], detailReads: [] }
   server.use(
     http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: identity })),
     http.get('*/api/v1/notifications', () => HttpResponse.json({ data: {
@@ -54,6 +55,15 @@ function renderFeed(route = '/technician/tickets', initial = []) {
       const notification = state.notifications.find((item) => item.id === params.id)
       notification.readAt = '2026-12-15T02:00:00Z'
       return HttpResponse.json({ data: { notification } })
+    }),
+    http.delete('*/api/v1/notifications/:id', ({ params }) => {
+      state.deletes.push(params.id)
+      const index = state.notifications.findIndex((item) => item.id === params.id)
+      if (!state.notifications[index]?.readAt) {
+        return HttpResponse.json({ error: { code: 'NOTIFICATION_UNREAD' } }, { status: 409 })
+      }
+      state.notifications.splice(index, 1)
+      return HttpResponse.json({ data: { deleted: true } })
     }),
     http.get('*/api/v1/tickets', () => HttpResponse.json({ data: { tickets: [], pagination: { total: 0 } } })),
     http.get('*/api/v1/tickets/:id', ({ params }) => {
@@ -68,18 +78,18 @@ function renderFeed(route = '/technician/tickets', initial = []) {
     http.get('*/api/v1/tickets/:id/comments', () => HttpResponse.json({ data: { comments: [] } })),
     http.get('*/api/v1/tickets/:id/events', () => HttpResponse.json({ data: { events: [] } })),
   )
-  return { ...renderWithProviders(<AppRoutes />, { route }), state }
+  return { ...renderWithProviders(<AppRoutes />, { route }), state, userId }
 }
 
-async function baseline(queryClient) {
-  await waitFor(() => expect(queryClient.getQueryData(notificationKeys.list({ page: 1, limit: 50, recipientId: 'technician-1' }))).toBeDefined())
+async function baseline(queryClient, recipientId = 'technician-1') {
+  await waitFor(() => expect(queryClient.getQueryData(notificationKeys.list({ page: 1, limit: 50, recipientId }))).toBeDefined())
 }
 
 async function refresh(queryClient) {
   await act(async () => { await queryClient.invalidateQueries({ queryKey: notificationKeys.lists() }) })
 }
 
-describe('live ticket notifications', () => {
+describe('live notifications', () => {
   it('shows a critical popup and two-pulse sound once, then opens only the linked ticket and marks that alert read', async () => {
     const { state, queryClient, user } = renderFeed()
     await baseline(queryClient)
@@ -124,6 +134,57 @@ describe('live ticket notifications', () => {
     await waitFor(() => expect(state.reads).toEqual(['notification-1']))
   })
 
+  it('opens the transferred asset from an employee notification', async () => {
+    const assetNotification = {
+      id: 'asset-notification-1',
+      eventType: 'ASSET_TRANSFERRED',
+      title: 'Asset transferred to you',
+      resource: { type: 'ASSET', id: 'asset-transfer-1', link: '/api/v1/assets/asset-transfer-1' },
+      deliveredAt: '2026-12-15T01:00:00Z',
+      readAt: null,
+    }
+    const { state, queryClient, user, userId } = renderFeed(
+      '/employee/notifications',
+      [assetNotification],
+      'EMPLOYEE',
+    )
+    server.use(
+      http.get('*/api/v1/assets/asset-transfer-1', () => HttpResponse.json({ data: { asset: {
+        id: 'asset-transfer-1',
+        assetTag: 'AST-TRANSFER-1',
+        manufacturer: 'Lenovo',
+        model: 'ThinkPad T14',
+        category: 'LAPTOP',
+        departmentId: 'dept-1',
+        status: 'ASSIGNED',
+        condition: 'GOOD',
+        viewer: 'OWN',
+      } } })),
+      http.get('*/api/v1/assets/asset-transfer-1/tickets', () => HttpResponse.json({ data: { tickets: [] } })),
+    )
+    await baseline(queryClient, userId)
+
+    await user.click(await screen.findByRole('link', { name: 'Asset transferred to you' }))
+
+    expect(await screen.findByRole('heading', { name: 'Lenovo ThinkPad T14' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Assign Asset' })).not.toBeInTheDocument()
+    await waitFor(() => expect(state.reads).toEqual(['asset-notification-1']))
+  })
+
+  it('only offers deletion after a notification has been read', async () => {
+    const { state, queryClient, user } = renderFeed('/technician/notifications', [opened])
+    await baseline(queryClient)
+
+    expect(screen.queryByRole('button', { name: 'Delete notification: New ticket opened' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Mark read' }))
+
+    const deleteButton = await screen.findByRole('button', { name: 'Delete notification: New ticket opened' })
+    await user.click(deleteButton)
+
+    await waitFor(() => expect(state.deletes).toEqual(['notification-1']))
+    expect(await screen.findByText('No notifications')).toBeInTheDocument()
+  })
+
   it('marks all permitted notifications read through the bulk endpoint', async () => {
     const { state, queryClient, user } = renderFeed('/technician/notifications', [opened])
     let bulkReads = 0
@@ -144,5 +205,8 @@ describe('live ticket notifications', () => {
     expect(notification.to).toBeNull()
     expect(presentNotification(opened, 'ADMINISTRATOR').to).toBe('/technician/tickets/ticket-1')
     expect(presentNotification(opened, 'EMPLOYEE').to).toBe('/employee/tickets/ticket-1')
+    expect(presentNotification({
+      resource: { type: 'ASSET', id: 'asset-1', link: '/api/v1/assets/asset-1' },
+    }, 'EMPLOYEE').to).toBe('/employee/assets/asset-1')
   })
 })

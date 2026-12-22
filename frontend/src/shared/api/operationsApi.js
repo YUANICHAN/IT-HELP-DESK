@@ -38,6 +38,10 @@ export async function markAllNotificationsRead() {
   return httpClient.post('/notifications/read-all')
 }
 
+export async function deleteReadNotification(id) {
+  return httpClient.delete(`/notifications/${encodeURIComponent(id)}`)
+}
+
 /* Admin Access Grants */
 export async function fetchAccessGrants({ signal } = {}) {
   return httpClient.get('/admin/access-grants', { signal })

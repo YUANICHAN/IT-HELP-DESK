@@ -1,10 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Bell, CheckCheck } from 'lucide-react'
+import { ArrowUpRight, Bell, CheckCheck, Trash2 } from 'lucide-react'
 import useNotifications from '../features/notifications/useNotifications.js'
 
 export default function NotificationsPage() {
-  const { query, notifications, unreadCount, markRead, markingRead, markAllRead } = useNotifications()
+  const {
+    query,
+    notifications,
+    unreadCount,
+    markRead,
+    markingRead,
+    markAllRead,
+    deleteRead,
+    deletingNotificationId,
+  } = useNotifications()
   const { isLoading, error } = query
 
   const [filter, setFilter] = useState('all')
@@ -142,16 +151,28 @@ export default function NotificationsPage() {
                   </div>
                 </div>
 
-                {!isRead ? (
-                  <button
-                    type="button"
-                    disabled={markingRead}
-                    onClick={() => markRead(item.id)}
-                    className="text-[11px] font-medium text-zinc-500 hover:text-zinc-950 shrink-0"
-                  >
-                    Mark read
-                  </button>
-                ) : null}
+                <div className="flex items-start gap-3 shrink-0">
+                  {!isRead ? (
+                    <button
+                      type="button"
+                      disabled={markingRead}
+                      onClick={() => markRead(item.id)}
+                      className="text-[11px] font-medium text-zinc-500 hover:text-zinc-950"
+                    >
+                      Mark read
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      aria-label={`Delete notification: ${item.title}`}
+                      disabled={deletingNotificationId === item.id}
+                      onClick={() => deleteRead(item.id)}
+                      className="text-zinc-400 hover:text-rose-700 disabled:opacity-60"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             )
           })

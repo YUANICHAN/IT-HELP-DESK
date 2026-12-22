@@ -83,6 +83,29 @@ export async function markNotificationRead(authentication, notificationId) {
   return serializedNotification(notification, authorization);
 }
 
+export async function deleteReadNotification(authentication, notificationId) {
+  if (!mongoose.isObjectIdOrHexString(notificationId)) throw notFound();
+  const notification = await Notification.findOne({
+    _id: notificationId,
+    organization: authentication.user.organizationId,
+    recipient: authentication.user.id,
+  });
+  if (!notification) throw notFound();
+  const authorization = await authorizeNotificationRecord(notification);
+  if (!authorization.allowed) throw notFound();
+  if (!notification.readAt) {
+    throw new AppError(409, "NOTIFICATION_UNREAD", "Mark the notification as read before deleting it.");
+  }
+  const result = await Notification.deleteOne({
+    _id: notification._id,
+    organization: authentication.user.organizationId,
+    recipient: authentication.user.id,
+    readAt: { $ne: null },
+  });
+  if (result.deletedCount !== 1) throw notFound();
+  return { deleted: true };
+}
+
 export async function markAllNotificationsRead(authentication) {
   const permitted = await permittedRows(authentication);
   const ids = permitted.filter(({ row }) => !row.readAt).map(({ row }) => row._id);
