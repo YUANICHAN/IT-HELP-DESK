@@ -3,7 +3,7 @@ import { requireExactObject } from "../../shared/http/request-validation.js";
 import {
   RESOLUTION_CODES,
   TICKET_STATUSES,
-  TICKET_URGENCIES,
+  URGENCY_LEVELS,
 } from "./ticket.model.js";
 import { TICKET_TYPES } from "../catalog/serviceItem.model.js";
 import { objectId, invalid } from "../../shared/validation/commands.js";
@@ -55,7 +55,7 @@ export function validateCreateTicket(body) {
     serviceItemId: body.serviceItemId,
     title: text(body.title, "Title", 10, 150),
     description: text(body.description, "Description", 20, 5000),
-    urgency: oneOf(body.urgency, TICKET_URGENCIES, "Urgency"),
+    urgency: oneOf(body.urgency, URGENCY_LEVELS, "Urgency"),
     locationId: body.locationId || null,
     assetIds,
     primaryAssetId,

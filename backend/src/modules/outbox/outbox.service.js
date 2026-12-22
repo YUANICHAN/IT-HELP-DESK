@@ -7,6 +7,7 @@ import { processOutboxBatch } from "../../workers/outbox.processor.js";
 
 const SAFE_METADATA_FIELDS = new Set([
   "reference",
+  "priority",
   "approvalId",
   "round",
   "metric",

@@ -15,6 +15,7 @@ import { useAuth } from '../../features/auth/useAuth.js'
 import { fetchDashboard } from '../../shared/api/dashboardApi.js'
 import { dashboardKeys } from '../../shared/api/queryKeys.js'
 import { AssetStatusBadge } from '../../shared/components/ItsmBadges.jsx'
+import { isTicketHistoryEvent } from '../../shared/utils/ticketActivity.js'
 
 export default function EmployeeOverviewPage() {
   const { user } = useAuth()
@@ -30,7 +31,7 @@ export default function EmployeeOverviewPage() {
   const waitingCount = personal?.waitingForMyReply ?? 0
   const recentResolutions = personal?.recentResolutions ?? []
   const assignedEquipment = personal?.assignedEquipment ?? []
-  const recentUpdates = personal?.recentUpdates ?? []
+  const recentUpdates = (personal?.recentUpdates ?? []).filter(isTicketHistoryEvent)
 
   return (
     <div>

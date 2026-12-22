@@ -34,6 +34,10 @@ export async function markNotificationRead(id) {
   return httpClient.post(`/notifications/${encodeURIComponent(id)}/read`)
 }
 
+export async function markAllNotificationsRead() {
+  return httpClient.post('/notifications/read-all')
+}
+
 /* Admin Access Grants */
 export async function fetchAccessGrants({ signal } = {}) {
   return httpClient.get('/admin/access-grants', { signal })

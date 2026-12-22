@@ -53,6 +53,16 @@ export async function enqueueTicketNotifications({
   if (type === "CREATED") {
     directRecipients.push(requester);
     capabilityRecipients.push(triage);
+    if (unassignedQueueSupport) capabilityRecipients.push(unassignedQueueSupport);
+  } else if (type === "REOPENED") {
+    directRecipients.push(requester, assignee);
+    capabilityRecipients.push(triage);
+    if (unassignedQueueSupport) capabilityRecipients.push(unassignedQueueSupport);
+  } else if (type === "TRIAGED") {
+    directRecipients.push(requester, assignee);
+    capabilityRecipients.push(triage);
+    if (unassignedQueueSupport) capabilityRecipients.push(unassignedQueueSupport);
+    excludeUserIds.push(actorId);
   } else if (["APPROVAL_REQUESTED", "APPROVAL_REROUTED"].includes(type)) {
     const approval = data.approvalId && (await Approval.findOne({
       _id: data.approvalId,
@@ -109,6 +119,7 @@ export async function enqueueTicketNotifications({
     excludeUserIds,
     metadata: {
       reference: ticket.reference,
+      priority: ticket.priority,
       approvalId: data.approvalId,
       round: data.round,
       metric: data.metric,

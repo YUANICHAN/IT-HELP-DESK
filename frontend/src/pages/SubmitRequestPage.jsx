@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertCircle, ShieldAlert } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
 import { httpClient } from '../shared/api/httpClient.js'
@@ -8,15 +8,23 @@ import { fetchSelectableAssets } from '../shared/api/assetsApi.js'
 import { createTicket } from '../shared/api/ticketsApi.js'
 import { assetKeys, dashboardKeys, ticketKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
-import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
+import { getRoleBasePath } from '../shared/config/navigation.js'
+
+const URGENCY_OPTIONS = [
+  { value: 'LOW', label: 'Low — General inquiry or minor inconvenience' },
+  { value: 'MEDIUM', label: 'Medium — Standard issue with workaround' },
+  { value: 'HIGH', label: 'High — Major workflow degradation' },
+  { value: 'CRITICAL', label: 'Critical — Complete work stoppage or security incident' },
+]
 
 export default function SubmitRequestPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const queryClient = useQueryClient()
   const { showToast } = useToast()
   const [searchParams] = useSearchParams()
-  const basePath = getRoleBasePath(normalizeRole(user?.role))
+  const basePath = getRoleBasePath(user?.role, location.pathname)
 
   const [serviceItemId, setServiceItemId] = useState('')
   const [urgency, setUrgency] = useState('MEDIUM')
@@ -36,6 +44,12 @@ export default function SubmitRequestPage() {
   const catalogItems = catalogQuery.data ?? []
   const effectiveServiceItemId = serviceItemId || catalogItems[0]?.id || ''
   const selectedService = catalogItems.find((item) => item.id === effectiveServiceItemId)
+  const urgencyOptions = URGENCY_OPTIONS.filter((option) =>
+    !Array.isArray(selectedService?.allowedUrgencies) || selectedService.allowedUrgencies.includes(option.value),
+  )
+  const effectiveUrgency = urgencyOptions.some((option) => option.value === urgency)
+    ? urgency
+    : urgencyOptions.find((option) => option.value === 'MEDIUM')?.value || urgencyOptions[0]?.value || ''
   const assetAllowed = selectedService ? selectedService.assetPolicy !== 'NONE' : false
 
   const selectableAssetsQuery = useQuery({
@@ -73,6 +87,10 @@ export default function SubmitRequestPage() {
       setFormError('Select a service catalog item.')
       return
     }
+    if (!effectiveUrgency) {
+      setFormError('Select a supported urgency level.')
+      return
+    }
     if (trimmedTitle.length < 10 || trimmedTitle.length > 150) {
       setFormError('Subject must be between 10 and 150 characters.')
       return
@@ -88,7 +106,7 @@ export default function SubmitRequestPage() {
       serviceItemId: effectiveServiceItemId,
       title: trimmedTitle,
       description: trimmedDescription,
-      urgency,
+      urgency: effectiveUrgency,
       ...(useAsset
         ? {
             assetIds: [selectedAssetId],
@@ -184,14 +202,14 @@ export default function SubmitRequestPage() {
             </label>
             <select
               id="req-urgency"
-              value={urgency}
+              value={effectiveUrgency}
+              disabled={!selectedService || urgencyOptions.length === 0}
               onChange={(e) => setUrgency(e.target.value)}
               className="w-full h-9 px-3 text-xs bg-white border border-zinc-200 rounded-lg text-zinc-950"
             >
-              <option value="LOW">Low — General inquiry or minor inconvenience</option>
-              <option value="MEDIUM">Medium — Standard issue with workaround</option>
-              <option value="HIGH">High — Major workflow degradation</option>
-              <option value="CRITICAL">Critical — Complete work stoppage or security incident</option>
+              {urgencyOptions.length === 0 ? <option value="">No supported urgency levels</option> : urgencyOptions.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
           </div>
 
@@ -281,7 +299,7 @@ export default function SubmitRequestPage() {
           </button>
           <button
             type="submit"
-            disabled={createMutation.isPending || !effectiveServiceItemId}
+            disabled={createMutation.isPending || !effectiveServiceItemId || !effectiveUrgency}
             className="px-4 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
           >
             {createMutation.isPending ? 'Submitting…' : 'Submit Service Ticket'}

@@ -1,10 +1,12 @@
 import { AppError } from "../../shared/errors/app-error.js";
+import mongoose from "mongoose";
 
 export const AUDIT_CATEGORIES = Object.freeze([
   "AUTH",
   "ACCESS_GRANT",
   "CONFIG",
   "REMOTE_SESSION",
+  "TICKET",
 ]);
 
 export const AUDIT_OUTCOMES = Object.freeze(["SUCCESS", "FAILURE", "DENIED"]);
@@ -25,9 +27,13 @@ export function parseAuditLogFilters(query) {
   if (query.outcome && !AUDIT_OUTCOMES.includes(query.outcome)) {
     throw new AppError(400, "INVALID_AUDIT_OUTCOME", "Audit outcome is not supported.");
   }
+  if (query.ticketId !== undefined && (typeof query.ticketId !== "string" || !mongoose.isObjectIdOrHexString(query.ticketId))) {
+    throw new AppError(400, "INVALID_TICKET_ID", "Ticket ID is invalid.");
+  }
 
   const filters = { page, limit };
   if (query.category) filters.category = query.category;
   if (query.outcome) filters.outcome = query.outcome;
+  if (query.ticketId) filters.ticketId = query.ticketId;
   return filters;
 }

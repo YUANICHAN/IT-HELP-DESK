@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
-  Lock,
   Play,
-  Send,
   UserCheck,
 } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
+import TicketConversation from '../features/tickets/TicketConversation.jsx'
+import UserAvatar from '../shared/components/UserAvatar.jsx'
 import {
   fetchTicketComments,
   fetchTicketDetail,
@@ -19,6 +19,7 @@ import {
 } from '../shared/api/ticketsApi.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
+import { isTicketHistoryEvent } from '../shared/utils/ticketActivity.js'
 import { ROLES, getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import {
   AssetStatusBadge,
@@ -26,14 +27,45 @@ import {
   TicketStatusBadge,
 } from '../shared/components/ItsmBadges.jsx'
 
+function recordedPerson(person, people) {
+  const id = typeof person === 'string' ? person : person?.id
+  if (!id && !person?.displayName) return null
+  const knownPerson = people.find((candidate) => candidate?.id === id)
+  return {
+    id,
+    displayName: person?.displayName || knownPerson?.displayName || 'User unavailable',
+    avatarUrl: person?.avatarUrl || person?.profilePictureUrl || knownPerson?.avatarUrl || knownPerson?.profilePictureUrl,
+  }
+}
+
+function TicketAttribution({ label, person, occurredAt }) {
+  const date = occurredAt ? new Date(occurredAt) : null
+  const validDate = date && !Number.isNaN(date.getTime())
+  return (
+    <div>
+      <dt className="mb-1.5 text-[11px] text-zinc-500">{label}</dt>
+      <dd className="flex items-center gap-2">
+        {person ? <UserAvatar name={person.displayName} avatarUrl={person.avatarUrl} /> : null}
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-zinc-950">{person?.displayName || 'Not recorded'}</div>
+          {validDate ? (
+            <time dateTime={date.toISOString()} className="mt-0.5 block font-mono text-[10px] text-zinc-500">{date.toLocaleString()}</time>
+          ) : null}
+        </div>
+      </dd>
+    </div>
+  )
+}
+
 export default function TicketDetailsPage() {
   const { ticketId } = useParams()
+  const location = useLocation()
   const { user } = useAuth()
   const { showToast } = useToast()
   const queryClient = useQueryClient()
 
   const normalizedRole = normalizeRole(user?.role)
-  const basePath = getRoleBasePath(normalizedRole)
+  const basePath = getRoleBasePath(user?.role, location.pathname)
   const isStaffOrAdmin =
     normalizedRole === ROLES.ADMIN || normalizedRole === ROLES.TECHNICIAN
 
@@ -64,8 +96,7 @@ export default function TicketDetailsPage() {
   })
 
   const ticket = ticketQuery.data
-  const comments = commentsQuery.data?.comments ?? []
-  const events = eventsQuery.data?.events ?? []
+  const events = (eventsQuery.data?.events ?? []).filter(isTicketHistoryEvent)
 
   function invalidateTicketCaches() {
     queryClient.invalidateQueries({ queryKey: ticketKeys.detail(ticketId) })
@@ -134,6 +165,10 @@ export default function TicketDetailsPage() {
   const activeCycle = ticket.slaCycles?.find(
     (c) => c.cycleNumber === ticket.slaCycleNumber,
   )
+  const knownPeople = [ticket.requester, ticket.assignee, user, ...events.map((event) => event.actor)]
+  const resolver = recordedPerson(ticket.resolution?.resolvedByUser || ticket.resolution?.resolvedBy, knownPeople)
+  const closer = recordedPerson(ticket.closedBy, knownPeople)
+  const isClosed = ticket.status === 'CLOSED'
 
   return (
     <div>
@@ -142,6 +177,7 @@ export default function TicketDetailsPage() {
         <div className="flex items-center gap-2.5">
           <Link
             to={`${basePath}/tickets`}
+            aria-label="Back to tickets"
             title="Back to tickets"
             className="p-1.5 bg-white border border-zinc-200 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-50 no-underline"
           >
@@ -180,7 +216,9 @@ export default function TicketDetailsPage() {
             </button>
           ) : null}
 
-          {isStaffOrAdmin && (ticket.status === 'ASSIGNED' || ticket.status === 'TRIAGED' || ticket.status === 'NEW') ? (
+          {isStaffOrAdmin &&
+          ticket.assignee &&
+          ['OPEN', 'ASSIGNED', 'TRIAGED', 'NEW'].includes(ticket.status) ? (
             <button
               type="button"
               disabled={commandMutation.isPending}
@@ -197,10 +235,7 @@ export default function TicketDetailsPage() {
             </button>
           ) : null}
 
-          {isStaffOrAdmin &&
-          ticket.status !== 'RESOLVED' &&
-          ticket.status !== 'CLOSED' &&
-          ticket.status !== 'CANCELLED' ? (
+          {isStaffOrAdmin && ticket.status === 'IN_PROGRESS' ? (
             <button
               type="button"
               disabled={commandMutation.isPending}
@@ -301,13 +336,7 @@ export default function TicketDetailsPage() {
           <div className="bg-white border border-zinc-200 rounded-xl p-4 sm:p-5">
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-zinc-200">
               <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-zinc-800 text-white text-xs font-semibold flex items-center justify-center">
-                  {(ticket.requester?.displayName || 'U')
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)}
-                </div>
+                <UserAvatar name={ticket.requester?.displayName || 'Requester'} avatarUrl={ticket.requester?.avatarUrl} profilePictureUrl={ticket.requester?.profilePictureUrl} />
                 <div>
                   <div className="text-xs font-semibold text-zinc-950">
                     {ticket.requester?.displayName || 'Requester'}
@@ -337,118 +366,19 @@ export default function TicketDetailsPage() {
             ) : null}
           </div>
 
-          {/* Comments Timeline */}
-          <div className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 text-sm tracking-tight">
-              Conversation ({comments.length})
-            </h2>
-
-            {comments.length === 0 ? (
-              <div className="bg-white border border-zinc-200 rounded-xl p-4 text-xs text-zinc-500">
-                No comments posted yet.
-              </div>
-            ) : (
-              comments.map((msg) => {
-                const isInternal = msg.visibility === 'INTERNAL'
-                return (
-                  <div
-                    key={msg.id}
-                    className={`border rounded-xl p-4 ${
-                      isInternal
-                        ? 'bg-zinc-50 border-amber-200'
-                        : 'bg-white border-zinc-200'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-semibold text-zinc-950">
-                          {msg.author?.displayName || 'User'}
-                        </span>
-                        {isInternal ? (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[10px] font-semibold uppercase tracking-wide bg-amber-50 text-amber-700 border border-amber-200">
-                            <Lock className="w-2.5 h-2.5" />
-                            Internal Note
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="text-[11px] text-zinc-400 font-mono tabular-nums">
-                        {new Date(msg.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-zinc-950 leading-relaxed whitespace-pre-line">
-                      {msg.body}
-                    </p>
-                  </div>
-                )
-              })
-            )}
-          </div>
-
-          {/* Reply / Internal Note Composer */}
-          <form
-            onSubmit={handlePostReply}
-            className="bg-white border border-zinc-200 rounded-xl p-4"
-          >
-            <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-              <div className="flex items-center gap-1 bg-zinc-50 p-1 rounded-lg border border-zinc-200">
-                <button
-                  type="button"
-                  onClick={() => setComposerMode('PUBLIC')}
-                  className={`px-2.5 py-1 rounded-[4px] text-xs font-medium transition-colors ${
-                    composerMode === 'PUBLIC'
-                      ? 'bg-white text-zinc-950 '
-                      : 'text-zinc-500 hover:text-zinc-950'
-                  }`}
-                >
-                  Public Reply
-                </button>
-                {isStaffOrAdmin ? (
-                  <button
-                    type="button"
-                    onClick={() => setComposerMode('INTERNAL')}
-                    className={`px-2.5 py-1 rounded-[4px] text-xs font-medium inline-flex items-center gap-1 transition-colors ${
-                      composerMode === 'INTERNAL'
-                        ? 'bg-zinc-900 text-white border border-zinc-900'
-                        : 'text-zinc-500 hover:text-zinc-950'
-                    }`}
-                  >
-                    <Lock className="w-3 h-3" />
-                    Internal Note
-                  </button>
-                ) : null}
-              </div>
-
-              <span className="text-[11px] text-zinc-500">
-                {composerMode === 'INTERNAL'
-                  ? 'Restricted: Only visible to Technicians and Administrators'
-                  : 'Visible to requester'}
-              </span>
-            </div>
-
-            <textarea
-              rows={3}
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder="Write a response or update..."
-              className={`w-full p-2.5 text-xs sm:text-sm border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none ${
-                composerMode === 'INTERNAL' ? 'bg-zinc-50' : 'bg-white'
-              }`}
-            />
-
-            <div className="mt-2.5 flex items-center justify-between">
-              <span className="text-[11px] text-zinc-400">
-                Version {ticket.version}
-              </span>
-              <button
-                type="submit"
-                disabled={commandMutation.isPending || !replyText.trim()}
-                className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1.5 disabled:opacity-60"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {commandMutation.isPending ? 'Posting…' : 'Post Update'}
-              </button>
-            </div>
-          </form>
+          <TicketConversation
+            key={ticket.id}
+            ticket={ticket}
+            user={user}
+            commentsQuery={commentsQuery}
+            isStaffOrAdmin={isStaffOrAdmin}
+            composerMode={composerMode}
+            setComposerMode={setComposerMode}
+            replyText={replyText}
+            setReplyText={setReplyText}
+            handlePostReply={handlePostReply}
+            isPosting={commandMutation.isPending}
+          />
 
           {/* Audit / Event Log */}
           {events.length > 0 ? (
@@ -537,6 +467,32 @@ export default function TicketDetailsPage() {
               </div>
             ) : null}
           </div>
+
+          {ticket.resolution || isClosed ? (
+            <section className="space-y-3 border-t border-zinc-200 pt-3">
+              <h3 className="text-xs font-semibold text-zinc-950">Resolution &amp; closure</h3>
+              <dl className="space-y-3">
+                {ticket.resolution ? (
+                  <TicketAttribution
+                    label={['RESOLVED', 'CLOSED'].includes(ticket.status) ? 'Resolved by' : 'Last resolved by'}
+                    person={resolver}
+                    occurredAt={ticket.resolution.resolvedAt}
+                  />
+                ) : null}
+                {isClosed ? (
+                  <TicketAttribution label="Confirmed & closed by" person={closer} occurredAt={ticket.closedAt} />
+                ) : ticket.status === 'RESOLVED' ? (
+                  <div>
+                    <dt className="mb-1 text-[11px] text-zinc-500">Confirmation</dt>
+                    <dd className="text-xs text-zinc-700">Awaiting requester confirmation</dd>
+                  </div>
+                ) : null}
+              </dl>
+              {isClosed && closer?.id && ticket.requester?.id && closer.id !== ticket.requester.id ? (
+                <p className="text-[11px] text-zinc-500">Closure recorded on behalf of the requester.</p>
+              ) : null}
+            </section>
+          ) : null}
 
           {ticket.assetSnapshots?.length > 0 ? (
             <div className="pt-3 border-t border-zinc-200 space-y-2">

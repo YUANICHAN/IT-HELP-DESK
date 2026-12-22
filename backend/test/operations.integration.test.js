@@ -109,6 +109,7 @@ test("Steps 6 and 7 replica-set operations", async context => {
       }), 403);
     });
     await context.test("internal discussion, worklog privacy, staff requester relationship and first response", async () => {
+      await User.updateOne({ _id: f.users.tech._id }, { $set: { avatarUrl: "/uploads/avatars/technician-profile.webp" } });
       const t = await f.ticket();
       status(await f.command(t.id, "claim", "tech"), 200);
       status(await f.command(t.id, "start", "tech"), 200);
@@ -121,6 +122,8 @@ test("Steps 6 and 7 replica-set operations", async context => {
         body: secret,
         visibility: "INTERNAL"
       }), 201).comment;
+      assert.equal(note.author.displayName, "tech");
+      assert.equal(note.author.avatarUrl, "/uploads/avatars/technician-profile.webp");
       assert.equal((await Ticket.findById(t.id)).firstResponseAt, undefined);
       status(await f.command(t.id, "worklogs", "tech", {
         start: "2026-10-20T01:00:00Z",
@@ -161,6 +164,7 @@ test("Steps 6 and 7 replica-set operations", async context => {
         actor: "triage"
       }), 200);
       assert.equal(internal.comments[0].id, note.id);
+      assert.equal(internal.comments[0].author.avatarUrl, "/uploads/avatars/technician-profile.webp");
       const outbox = await OutboxEvent.find({
         aggregateId: t.id
       }).lean();
@@ -282,6 +286,8 @@ test("Steps 6 and 7 replica-set operations", async context => {
       assert.deepEqual(cycle.configurationSnapshots, original.configurationSnapshots);
     });
     await context.test("cancellation races, terminal states, malformed imported approval stays blocked, reopening cycles", async () => {
+      await User.updateOne({ _id: f.users.tech._id }, { $set: { avatarUrl: "/uploads/avatars/technician-profile.webp" } });
+      await User.updateOne({ _id: f.users.employee._id }, { $set: { avatarUrl: "/uploads/avatars/requester-profile.webp" } });
       const t = await f.ticket();
       status(await f.command(t.id, "claim", "tech"), 200);
       const outcomes = await Promise.all([f.post(`/tickets/${t.id}/start`, "tech", {
@@ -358,10 +364,31 @@ test("Steps 6 and 7 replica-set operations", async context => {
       status(await f.command(resolved.id, "close", "triage", {
         confirmationEvidence: "Requester confirmed by phone at 10:00"
       }), 200);
+      const closure = status(await f.request(`/tickets/${resolved.id}`, { actor: "employee" }), 200).ticket;
+      assert.equal(closure.resolution.resolvedBy, f.users.tech.id);
+      assert.equal(closure.resolution.resolvedByUser.displayName, "tech");
+      assert.equal(closure.resolution.resolvedByUser.avatarUrl, "/uploads/avatars/technician-profile.webp");
+      assert.equal(closure.closedBy.id, f.users.triage.id);
+      assert.equal(closure.closedBy.displayName, "triage");
+      assert.ok(closure.closedAt);
+      assert.equal(JSON.stringify(closure).includes("Requester confirmed by phone"), false);
+      assert.equal((await f.request(`/tickets/${resolved.id}`, { actor: "other" })).status, 404);
       status(await f.command(resolved.id, "reopen", "employee", {
         reason: "Closed is terminal",
         sameIssue: true
       }), 409);
+      const requesterConfirmed = await f.ticket();
+      status(await f.command(requesterConfirmed.id, "claim", "tech"), 200);
+      status(await f.command(requesterConfirmed.id, "start", "tech"), 200);
+      status(await f.command(requesterConfirmed.id, "resolve", "tech", {
+        summary: "Requester verified that the connection was restored", resolutionCode: "FIXED"
+      }), 200);
+      status(await f.command(requesterConfirmed.id, "close", "employee"), 200);
+      const confirmation = status(await f.request(`/tickets/${requesterConfirmed.id}`, { actor: "employee" }), 200).ticket;
+      assert.equal(confirmation.closedBy.id, f.users.employee.id);
+      assert.equal(confirmation.closedBy.displayName, "employee");
+      assert.equal(confirmation.closedBy.avatarUrl, "/uploads/avatars/requester-profile.webp");
+      assert.equal(confirmation.resolution.resolvedByUser.id, f.users.tech.id);
       const follow = await f.ticket("employee", {
         followUpOfId: resolved.id
       });
@@ -680,8 +707,9 @@ test("Steps 6 and 7 replica-set operations", async context => {
         }
       }), 403);
       status(await f.assetCommand(a.id, "assign", {
-        custodianId: f.users.other.id
-      }), 422);
+        custodianId: f.users.other.id,
+        locationId: f.otherLocation.id
+      }), 200);
     });
     await context.test("shared and owned ticket selection, immutable snapshots, safe backlinks, repair and loss", async () => {
       const a = await f.asset({

@@ -123,7 +123,9 @@ export async function authorizeNotificationRecord(record, session = null) {
 }
 
 const TITLES = Object.freeze({
-  TICKET_CREATED: "Ticket submitted",
+  TICKET_CREATED: "New ticket opened",
+  TICKET_REOPENED: "Ticket reopened",
+  TICKET_TRIAGED: "Ticket priority updated",
   TICKET_APPROVAL_REQUESTED: "Ticket approval requested",
   TICKET_APPROVAL_REROUTED: "Ticket approval reassigned",
   TICKET_APPROVAL_APPROVED: "Ticket approved",

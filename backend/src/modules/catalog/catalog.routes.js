@@ -5,6 +5,7 @@ import {
 } from "../../middleware/authenticate.js";
 import { asyncHandler } from "../../shared/errors/app-error.js";
 import { ServiceItem } from "./serviceItem.model.js";
+import { URGENCY_LEVELS } from "../tickets/ticket.model.js";
 
 const router = Router();
 
@@ -36,6 +37,7 @@ router.get(
           ticketType: item.ticketType,
           requiresApproval: Boolean(item.requiresApproval),
           assetPolicy: item.assetPolicy || "NONE",
+          allowedUrgencies: URGENCY_LEVELS,
         })),
       },
     });

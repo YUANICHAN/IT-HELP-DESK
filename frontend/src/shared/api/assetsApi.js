@@ -50,6 +50,12 @@ export async function fetchAssetHistory(assetId, kind, query = {}, { signal } = 
   })
 }
 
+export async function fetchAssetSummary({ signal } = {}) {
+  const data = await httpClient.get('/assets/summary', { signal })
+  return data.summary
+}
+
+
 export async function createAsset(payload) {
   const data = await runAssetMutation({
     scope: 'assets:create',

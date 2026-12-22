@@ -29,9 +29,12 @@ export function normalizeRole(rawRole) {
   return ROLES.EMPLOYEE
 }
 
-export function getRoleBasePath(role) {
+export function getRoleBasePath(role, pathname = '') {
   const normalized = normalizeRole(role)
-  if (normalized === ROLES.ADMIN) return '/admin'
+  if (normalized === ROLES.ADMIN) {
+    if (pathname.startsWith('/technician')) return '/technician'
+    return '/admin'
+  }
   if (normalized === ROLES.TECHNICIAN) return '/technician'
   return '/employee'
 }

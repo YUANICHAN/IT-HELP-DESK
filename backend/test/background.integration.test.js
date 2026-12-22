@@ -8,7 +8,7 @@ import { WorkerHeartbeat } from "../src/modules/health/workerHeartbeat.model.js"
 import { administratorHealth } from "../src/modules/health/health.service.js";
 import { performCleanup } from "../src/modules/maintenance/maintenance.service.js";
 import { Notification } from "../src/modules/notifications/notification.model.js";
-import { enqueueOutboxEvent } from "../src/modules/outbox/outbox.service.js";
+import { enqueueOutboxEvent, processPendingOutboxEvents } from "../src/modules/outbox/outbox.service.js";
 import { OutboxEvent } from "../src/modules/outbox/outboxEvent.model.js";
 import { Ticket } from "../src/modules/tickets/ticket.model.js";
 import { User } from "../src/modules/users/user.model.js";
@@ -52,6 +52,7 @@ test("Step 10 background delivery on an isolated replica set", async (context) =
   try {
     const serialized = await fixture.ticket();
     const ticket = await Ticket.findById(serialized.id);
+    await processPendingOutboxEvents();
     await OutboxEvent.deleteMany({});
     await Notification.deleteMany({});
 

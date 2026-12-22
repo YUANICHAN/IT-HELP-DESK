@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../../features/auth/useAuth.js'
+import { hasTechnicianWorkspaceAccess } from '../../shared/config/navigation.js'
 import { fetchAdminAuditLogs } from '../../shared/api/operationsApi.js'
 import { adminKeys } from '../../shared/api/queryKeys.js'
+import UserAvatar from '../../shared/components/UserAvatar.jsx'
+import { isTicketHistoryEvent } from '../../shared/utils/ticketActivity.js'
 
-const CATEGORIES = ['AUTH', 'ACCESS_GRANT', 'CONFIG', 'REMOTE_SESSION']
+const CATEGORIES = ['AUTH', 'ACCESS_GRANT', 'CONFIG', 'REMOTE_SESSION', 'TICKET']
 const OUTCOMES = ['SUCCESS', 'FAILURE', 'DENIED']
 
 function formatTimestamp(value) {
@@ -18,6 +23,10 @@ function outcomeClass(outcome) {
 }
 
 export default function AdminAuditLogPanel({ fullHistory = false }) {
+  const { identity } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const ticketId = searchParams.get('ticketId') || ''
+  const canOpenWorkspace = hasTechnicianWorkspaceAccess(identity?.permissions)
   const [category, setCategory] = useState('')
   const [outcome, setOutcome] = useState('')
   const [page, setPage] = useState(1)
@@ -26,10 +35,12 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
     limit: fullHistory ? 25 : 8,
     ...(category ? { category } : {}),
     ...(outcome ? { outcome } : {}),
+    ...(ticketId ? { ticketId } : {}),
   }
   const { data, isLoading, error } = useQuery({
     queryKey: adminKeys.auditLogs(filters),
     queryFn: ({ signal }) => fetchAdminAuditLogs(filters, { signal }),
+    refetchInterval: 15000,
   })
 
   function updateFilter(setter, value) {
@@ -37,7 +48,7 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
     setPage(1)
   }
 
-  const events = data?.events ?? []
+  const events = (data?.events ?? []).filter(isTicketHistoryEvent)
   const pagination = data?.pagination
 
   return (
@@ -48,7 +59,7 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
             Security &amp; Governance Activity Log
           </h2>
           <p className="text-xs text-zinc-500 mt-1">
-            Read-only authentication and governance events.
+            Authentication, governance, and ticket lifecycle events.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -76,6 +87,12 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
           </select>
         </div>
       </div>
+      {ticketId ? (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs text-zinc-600">
+          <span>Ticket history: <span className="font-mono">{ticketId}</span></span>
+          <button type="button" onClick={() => { const next = new URLSearchParams(searchParams); next.delete('ticketId'); setSearchParams(next); setPage(1) }} className="font-medium text-zinc-900 underline underline-offset-2">Show all tickets</button>
+        </div>
+      ) : null}
 
       {error ? (
         <div role="alert" className="mb-3 rounded border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
@@ -90,6 +107,7 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
               <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Timestamp</th>
               <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Actor</th>
               <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Event</th>
+              <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Ticket</th>
               <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Target user / department</th>
               <th className="py-2 pr-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">IP address</th>
               <th className="py-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Outcome</th>
@@ -97,21 +115,42 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
           </thead>
           <tbody className="divide-y divide-zinc-100">
             {isLoading ? (
-              <tr><td className="py-5 text-zinc-500" colSpan="6">Loading audit events…</td></tr>
+              <tr><td className="py-5 text-zinc-500" colSpan="7">Loading audit events…</td></tr>
             ) : events.length ? events.map((event) => (
               <tr key={event.id}>
                 <td className="py-2.5 pr-3 whitespace-nowrap text-zinc-500 font-mono">
                   {formatTimestamp(event.occurredAt)}
                 </td>
                 <td className="py-2.5 pr-3">
-                  <div className="font-medium text-zinc-950">{event.actor?.displayName || 'System'}</div>
-                  {event.actor?.department?.name ? (
-                    <div className="text-[10px] text-zinc-500">{event.actor.department.name}</div>
-                  ) : null}
+                  <div className="flex items-center gap-2">
+                    <UserAvatar
+                      name={event.actor?.displayName || 'System'}
+                      avatarUrl={event.actor?.avatarUrl}
+                      profilePictureUrl={event.actor?.profilePictureUrl}
+                    />
+                    <div>
+                      <div className="font-medium text-zinc-950">{event.actor?.displayName || 'System'}</div>
+                      {event.actor?.department?.name ? (
+                        <div className="text-[10px] text-zinc-500">{event.actor.department.name}</div>
+                      ) : null}
+                    </div>
+                  </div>
                 </td>
                 <td className="py-2.5 pr-3">
                   <div className="font-medium text-zinc-950">{event.eventType.replaceAll('_', ' ')}</div>
                   <div className="text-[10px] text-zinc-500 font-mono">{event.category.replaceAll('_', ' ')}</div>
+                </td>
+                <td className="py-2.5 pr-3 text-zinc-700">
+                  {event.ticket ? (
+                    <div className="space-y-1">
+                      {event.ticket.id ? (
+                        <Link to={`/admin/audit-logs?ticketId=${encodeURIComponent(event.ticket.id)}`} className="font-mono font-medium text-zinc-950 hover:underline">{event.ticket.reference || event.ticket.id}</Link>
+                      ) : <span className="font-mono">{event.ticket.reference || 'Unavailable'}</span>}
+                      {event.ticket.id && event.ticket.canOpen && canOpenWorkspace ? (
+                        <Link to={`/technician/tickets/${encodeURIComponent(event.ticket.id)}`} className="block text-[11px] font-medium text-zinc-600 hover:underline">Open ticket details</Link>
+                      ) : null}
+                    </div>
+                  ) : '—'}
                 </td>
                 <td className="py-2.5 pr-3 text-zinc-700">
                   {event.targetUser?.displayName || event.targetDepartment?.name || '—'}
@@ -124,7 +163,7 @@ export default function AdminAuditLogPanel({ fullHistory = false }) {
                 </td>
               </tr>
             )) : (
-              <tr><td className="py-5 text-zinc-500" colSpan="6">No matching audit events.</td></tr>
+              <tr><td className="py-5 text-zinc-500" colSpan="7">No matching audit events.</td></tr>
             )}
           </tbody>
         </table>

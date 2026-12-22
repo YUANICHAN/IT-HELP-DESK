@@ -5,7 +5,7 @@ import { AppError, asyncHandler } from "../../shared/errors/app-error.js";
 import { Department } from "../organization/department.model.js";
 import { Location } from "../organization/location.model.js";
 import { User } from "../users/user.model.js";
-import { command, list, detail, history } from "./asset.controller.js";
+import { command, list, detail, history, summary } from "./asset.controller.js";
 
 const router = Router();
 router.use(authenticate, requirePasswordChangeComplete, (_req, res, next) => {
@@ -24,7 +24,7 @@ router.get(
     const orgId = req.auth.user.organizationId;
     const [users, departments, locations] = await Promise.all([
       User.find({ organization: orgId, accountStatus: "ACTIVE" })
-        .select("displayName email role department")
+        .select("displayName email role department avatarUrl")
         .sort({ displayName: 1 })
         .lean(),
       Department.find({ organization: orgId, isActive: true })
@@ -42,6 +42,7 @@ router.get(
         users: users.map((u) => ({
           id: u._id.toString(),
           displayName: u.displayName,
+          avatarUrl: u.avatarUrl || null,
           email: u.email,
           role: u.role,
           departmentId: u.department ? u.department.toString() : null,
@@ -64,6 +65,7 @@ router.get(
 
 router.get("/", list(false));
 router.post("/", csrfProtection, command("create"));
+router.get("/summary", summary);
 router.get("/selectable", list(true));
 router.get("/:assetId", detail);
 router.patch("/:assetId", csrfProtection, command("patch"));

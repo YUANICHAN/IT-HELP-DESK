@@ -52,18 +52,16 @@ export async function mutateCustody({
   if (asset.status === "RETIRED") assetConflict("Retired assets cannot be changed.");
   if (action === "assign") {
     if (asset.status !== "AVAILABLE" || custody || !["GOOD", "FAIR"].includes(asset.condition)) assetConflict("Only usable AVAILABLE equipment can be assigned.");
-    const employee = await User.findOne({
+    const custodian = await User.findOne({
       _id: input.custodianId,
       organization: asset.organization,
-      department: asset.department,
-      role: "EMPLOYEE",
       accountStatus: "ACTIVE"
     }).session(session);
-    if (!employee) throw new AppError(422, "CUSTODIAN_UNAVAILABLE", "Custodian must be an active employee in the asset's department.");
+    if (!custodian) throw new AppError(422, "CUSTODIAN_UNAVAILABLE", "Custodian must be an active user in this organization.");
     const [assignment] = await AssetAssignment.create([{
       organization: asset.organization,
       asset: asset._id,
-      custodian: employee._id,
+      custodian: custodian._id,
       departmentSnapshot: {
         id: idOf(department),
         code: department.code,
@@ -136,7 +134,19 @@ export async function mutateCustody({
       set.condition = input.condition;
       set.repairTicket = null;
     } else if (input.action === "RETIRE") {
-      if (custody) await endCustody(custody, auth, input.condition || asset.condition, `${input.reason} (${input.reference})`.slice(0, 5000), now, session);
+      if (auth.user.role !== "ADMINISTRATOR") {
+        throw new AppError(403, "ADMIN_REQUIRED", "Only administrators can retire assets.");
+      }
+      if (custody) {
+        await endCustody(
+          custody,
+          auth,
+          input.condition || asset.condition,
+          `${input.reason} (${input.reference})`.slice(0, 5000),
+          now,
+          session
+        );
+      }
       set.status = "RETIRED";
       set.repairTicket = null;
       if (input.condition) set.condition = input.condition;

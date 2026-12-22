@@ -2,6 +2,7 @@ import { requireExactObject } from "../../shared/http/request-validation.js";
 import {
   listNotifications,
   markNotificationRead,
+  markAllNotificationsRead,
 } from "./notification.service.js";
 import { validateNotificationQuery } from "./notification.validation.js";
 
@@ -18,4 +19,9 @@ export async function read(req, res) {
       notification: await markNotificationRead(req.auth, req.params.id),
     },
   });
+}
+
+export async function readAll(req, res) {
+  if (req.body !== undefined) requireExactObject(req.body, [], []);
+  res.status(200).json({ data: await markAllNotificationsRead(req.auth) });
 }

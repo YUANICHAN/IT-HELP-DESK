@@ -1,4 +1,4 @@
-import { assetCommand, getAsset, listAssets, assetHistory } from "./asset.service.js";
+import { assetCommand, getAsset, listAssets, assetHistory, getAssetSummary } from "./asset.service.js";
 import { validateAssetInput, validateAssetQuery } from "./asset.validation.js";
 import { validateTimelineQuery } from "../tickets/ticket.validation.js";
 import { requireIdempotencyKey } from "../../shared/database/idempotency.js";
@@ -27,4 +27,10 @@ export const detail = async (req, res) => res.json({
 });
 export const history = kind => async (req, res) => res.json({
   data: await assetHistory(req.auth, req.params.assetId, kind, validateTimelineQuery(req.query))
+});
+
+export const summary = async (req, res) => res.json({
+  data: {
+    summary: await getAssetSummary(req.auth)
+  }
 });

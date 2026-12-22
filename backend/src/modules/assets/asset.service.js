@@ -23,6 +23,22 @@ function notFound() {
 function requireManage(auth, department) {
   if (!canManageAssets(auth, department)) throw new AppError(403, "ASSET_SCOPE_REQUIRED", "Current asset_manage scope is required.");
 }
+function custodianPopulation(organizationId) {
+  return {
+    path: "custodian",
+    match: { organization: organizationId },
+    select: "displayName avatarUrl email",
+    transform: (custodian, originalId) => custodian ?? originalId
+  };
+}
+function serializeCurrentCustody(custody) {
+  return {
+    ...serializeCustody(custody),
+    custodianName: custody.custodian?.displayName || null,
+    custodianAvatarUrl: custody.custodian?.avatarUrl || null,
+    custodianEmail: custody.custodian?.email || null
+  };
+}
 async function accessibleAsset(auth, id, session = null) {
   if (!mongoose.isObjectIdOrHexString(id)) throw notFound();
   const asset = await Asset.findOne({
@@ -33,20 +49,27 @@ async function accessibleAsset(auth, id, session = null) {
   if (!asset) throw notFound();
   return asset;
 }
-async function references(auth, departmentId, locationId, session) {
+async function references(auth, departmentId, locationId, session, allowCrossDepartmentLocation = false) {
   const department = await Department.findOne({
     _id: departmentId,
     organization: auth.user.organizationId,
     isActive: true
   }).session(session);
   if (!department) throw new AppError(422, "DEPARTMENT_UNAVAILABLE", "An active department in this organization is required.");
-  const location = locationId && (await Location.findOne({
+  const locationFilter = {
     _id: locationId,
     organization: auth.user.organizationId,
-    department: departmentId,
     isActive: true
-  }).session(session));
-  if (locationId && !location) throw new AppError(422, "LOCATION_UNAVAILABLE", "Location must belong to the asset department.");
+  };
+  if (!allowCrossDepartmentLocation) locationFilter.department = departmentId;
+  const location = locationId && (await Location.findOne(locationFilter).session(session));
+  if (locationId && !location) throw new AppError(
+    422,
+    "LOCATION_UNAVAILABLE",
+    allowCrossDepartmentLocation
+      ? "Location must be active in this organization."
+      : "Location must belong to the asset department.",
+  );
   return {
     department,
     location: location || null
@@ -130,7 +153,13 @@ export async function assetCommand({
       const {
         department,
         location
-      } = await references(auth, input.departmentId || asset.department, input.locationId !== undefined ? input.locationId : asset.location, session);
+      } = await references(
+        auth,
+        input.departmentId || asset.department,
+        input.locationId !== undefined ? input.locationId : asset.location,
+        session,
+        action === "assign" || input.locationId === undefined,
+      );
       if (action === "patch") {
         assertCustodyInvariant(asset, await activeCustody(asset, session));
         const {
@@ -218,7 +247,10 @@ export async function getAsset(authentication, assetId) {
     view = assetView(auth, asset);
   const result = serializeAsset(auth, asset);
   const custody = await activeCustody(asset);
-  if (view === "MANAGER" && custody) result.currentCustody = serializeCustody(custody);
+  if (["MANAGER", "SCOPED"].includes(view) && custody) {
+    await custody.populate(custodianPopulation(auth.user.organizationId));
+    result.currentCustody = serializeCurrentCustody(custody);
+  }
   if (view === "OWN" && custody && same(custody.custodian, auth.user.id)) result.myAssignment = {
     assignedAt: custody.assignedAt,
     department: custody.departmentSnapshot,
@@ -231,9 +263,14 @@ function queryClauses(filters) {
   if (filters.departmentId) clauses.push({
     department: filters.departmentId
   });
-  for (const key of ["category", "status"]) if (filters[key]) clauses.push({
-    [key]: filters[key]
+  if (filters.category) clauses.push({
+    category: filters.category
   });
+  if (filters.status === "ACTIVE") {
+    clauses.push({ status: { $ne: "RETIRED" } });
+  } else if (filters.status) {
+    clauses.push({ status: filters.status });
+  }
   if (filters.search) {
     const pattern = new RegExp(filters.search.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "iu");
     clauses.push({
@@ -246,6 +283,7 @@ function queryClauses(filters) {
   }
   return clauses;
 }
+
 export async function listAssets(authentication, filters, selectable = false) {
   const auth = await currentAccess(authentication);
   const access = selectable ? await selectionFilter(auth, await activeSelectionService(auth, filters.serviceItemId), filters.locationId) : await assetAccessFilter(auth);
@@ -256,8 +294,21 @@ export async function listAssets(authentication, filters, selectable = false) {
     assetTag: 1,
     _id: 1
   }).skip((filters.page - 1) * filters.limit).limit(filters.limit), Asset.countDocuments(filter)]);
+  const assignedIds = selectable ? [] : rows.filter(asset => asset.status === "ASSIGNED").map(asset => asset._id);
+  const assignments = assignedIds.length ? await AssetAssignment.find({
+    organization: auth.user.organizationId,
+    asset: { $in: assignedIds },
+    returnedAt: null
+  }).populate(custodianPopulation(auth.user.organizationId)).lean() : [];
+  const custodyByAsset = new Map(assignments.map(custody => [idOf(custody.asset), serializeCurrentCustody(custody)]));
   return {
-    assets: rows.map(asset => selectable ? safeAssetSnapshot(asset) : serializeAsset(auth, asset)),
+    assets: rows.map(asset => {
+      if (selectable) return safeAssetSnapshot(asset);
+      const result = serializeAsset(auth, asset);
+      const custody = custodyByAsset.get(result.id);
+      if (["MANAGER", "SCOPED"].includes(result.viewer) && custody) result.currentCustody = custody;
+      return result;
+    }),
     pagination: {
       page: filters.page,
       limit: filters.limit,
@@ -329,5 +380,28 @@ export async function assetHistory(authentication, assetId, kind, pagination) {
       total,
       totalPages: Math.ceil(total / pagination.limit)
     }
+  };
+}
+
+export async function getAssetSummary(authentication) {
+  const auth = await currentAccess(authentication);
+  const access = await assetAccessFilter(auth);
+
+  const [available, assigned, underRepair, lost, retired] = await Promise.all([
+    Asset.countDocuments({ $and: [access, { status: "AVAILABLE" }] }),
+    Asset.countDocuments({ $and: [access, { status: "ASSIGNED" }] }),
+    Asset.countDocuments({ $and: [access, { status: "UNDER_REPAIR" }] }),
+    Asset.countDocuments({ $and: [access, { status: "LOST" }] }),
+    Asset.countDocuments({ $and: [access, { status: "RETIRED" }] }),
+  ]);
+
+  return {
+    totalActive: available + assigned + underRepair + lost,
+    totalAll: available + assigned + underRepair + lost + retired,
+    available,
+    assigned,
+    underRepair,
+    lost,
+    retired,
   };
 }

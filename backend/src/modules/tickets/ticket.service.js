@@ -231,7 +231,8 @@ export async function createTicket({ authentication, input, idempotencyKey, meta
         const submittedAt = clockNow();
         const year = yearInTimezone(submittedAt, authentication.organization.timezone);
         const reference = await nextReference(actor.organization, year, mongoSession);
-        const priority = PRIORITY_MATRIX.MEDIUM[input.urgency];
+        const impact = "MEDIUM";
+        const priority = PRIORITY_MATRIX[impact][input.urgency];
         const [ticket] = await Ticket.create(
           [
             {
@@ -252,7 +253,7 @@ export async function createTicket({ authentication, input, idempotencyKey, meta
               title: input.title,
               description: input.description,
               urgency: input.urgency,
-              impact: "MEDIUM",
+              impact,
               priority,
               status: approvalRequired ? "WAITING_APPROVAL" : "NEW",
               assignee: null,
@@ -371,6 +372,10 @@ export async function listTickets({ authentication, filters, queue = false }) {
 
 export async function getTicket(authentication, ticketId) {
   const ticket = await accessibleTicket(authentication, ticketId);
+  await ticket.populate([
+    { path: "resolution.resolvedBy", select: "displayName avatarUrl", match: { organization: authentication.user.organizationId }, transform: (person, originalId) => person ?? originalId },
+    { path: "closedBy", select: "displayName avatarUrl", match: { organization: authentication.user.organizationId }, transform: (person, originalId) => person ?? originalId },
+  ]);
   const cycles = await ticketSlaCycles(ticket);
   return {
     ...serializeTicket(authentication, ticket),
@@ -389,7 +394,7 @@ export async function listComments(authentication, ticketId, pagination) {
       .sort({ createdAt: 1, _id: 1 })
       .skip(skip)
       .limit(pagination.limit)
-      .populate("author", "displayName"),
+      .populate("author", "displayName avatarUrl"),
     TicketComment.countDocuments(filter),
   ]);
   return {

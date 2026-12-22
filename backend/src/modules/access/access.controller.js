@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { requestClientMetadata } from "../auth/session.service.js";
 import { requireExactObject, requireString } from "../../shared/http/request-validation.js";
 import { AppError } from "../../shared/errors/app-error.js";
@@ -29,6 +30,7 @@ export async function directory(req, res) {
   }
 
   const orgId = req.auth.user.organizationId;
+  const aggregateOrgId = new mongoose.Types.ObjectId(orgId);
 
   const [users, departments, grants, activeAssignments, openTickets] =
     await Promise.all([
@@ -42,13 +44,13 @@ export async function directory(req, res) {
         .lean(),
       listAccessGrants(orgId),
       AssetAssignment.aggregate([
-        { $match: { organization: orgId, returnedAt: null } },
+        { $match: { organization: aggregateOrgId, returnedAt: null } },
         { $group: { _id: "$custodian", count: { $sum: 1 } } },
       ]),
       Ticket.aggregate([
         {
           $match: {
-            organization: orgId,
+            organization: aggregateOrgId,
             status: { $nin: ["RESOLVED", "CLOSED", "CANCELLED", "REJECTED"] },
           },
         },

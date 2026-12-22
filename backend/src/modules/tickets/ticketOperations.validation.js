@@ -1,6 +1,6 @@
 import { requireExactObject } from "../../shared/http/request-validation.js";
 import { text, choice, objectId, version, date, invalid } from "../../shared/validation/commands.js";
-import { RESOLUTION_CODES, TICKET_PRIORITIES, TICKET_URGENCIES } from "./ticket.model.js";
+import { RESOLUTION_CODES, TICKET_PRIORITIES, TICKET_URGENCIES, TICKET_IMPACTS } from "./ticket.model.js";
 const fields = {
   patch: ["title", "description", "reason"],
   triage: ["category", "impact", "urgency", "priority", "reason"],
@@ -31,7 +31,7 @@ export function validateTicketCommand(action, body) {
   }
   if (action === "triage") {
     result.category = text(body.category, "category", 1, 80);
-    result.impact = choice(body.impact, TICKET_URGENCIES, "impact");
+    result.impact = choice(body.impact, TICKET_IMPACTS, "impact");
     if (body.urgency !== undefined) result.urgency = choice(body.urgency, TICKET_URGENCIES, "urgency");
     if (body.priority !== undefined) result.priority = choice(body.priority, TICKET_PRIORITIES, "priority");
   }

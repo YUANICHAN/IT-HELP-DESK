@@ -7,9 +7,10 @@ import {
   ChevronRight,
   LogOut,
   Menu,
-  Plus,
   Search,
   Settings,
+  Volume2,
+  VolumeX,
 } from 'lucide-react'
 import { useAuth } from '../../features/auth/useAuth.js'
 import {
@@ -35,6 +36,13 @@ export default function Topbar({
   onOpenMobileSidebar,
   onSignOut,
   notifications = [],
+  notificationUnreadCount,
+  notificationError = false,
+  notificationsLoading = false,
+  markingNotificationsRead = false,
+  onOpenNotification,
+  soundEnabled = false,
+  onToggleNotificationSound,
   onMarkAllRead,
   onSearch,
 }) {
@@ -117,7 +125,7 @@ export default function Topbar({
     }
   }
 
-  const unreadCount = notifications.filter((n) => !n.read).length
+  const unreadCount = notificationUnreadCount ?? notifications.filter((n) => !n.read).length
   const displayName = user?.displayName || user?.name || ''
   const avatarUrl = user?.avatarUrl && user.avatarUrl !== failedAvatarUrl ? user.avatarUrl : ''
 
@@ -208,14 +216,6 @@ export default function Topbar({
 
       {/* Right: Workspace Switcher (Admins with Capabilities), Notifications & Account */}
       <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-        <Link
-          to={effectiveRole === ROLES.ADMIN ? '/admin/employees' : `${basePath}/submit-request`}
-          aria-label={effectiveRole === ROLES.ADMIN ? 'Manage access' : 'New request'}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-zinc-900 bg-zinc-900 px-2.5 text-xs font-medium text-white hover:bg-zinc-800"
-        >
-          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">{effectiveRole === ROLES.ADMIN ? 'Manage access' : 'New request'}</span>
-        </Link>
         {canSwitchToTechnician ? (
           <Link
             to={isInTechnicianWorkspace ? '/admin/overview' : '/technician/overview'}
@@ -242,6 +242,7 @@ export default function Topbar({
               setIsNotifOpen((prev) => !prev)
             }}
             aria-label="Notifications"
+            aria-expanded={isNotifOpen}
             className="relative p-1.5 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-100 border border-transparent hover:border-zinc-200 transition-colors"
           >
             <Bell className="w-4 h-4" />
@@ -257,16 +258,30 @@ export default function Topbar({
                 {onMarkAllRead && unreadCount > 0 ? (
                   <button
                     type="button"
-                    onClick={onMarkAllRead}
+                    onClick={() => onMarkAllRead()}
+                    disabled={markingNotificationsRead}
                     className="text-[11px] font-medium text-zinc-900 hover:underline"
                   >
                     Mark all read
                   </button>
                 ) : null}
               </div>
+              {onToggleNotificationSound ? (
+                <div className="flex items-center justify-between border-b border-zinc-100 px-3.5 py-2 text-[11px] text-zinc-500">
+                  <span>Critical alert sound</span>
+                  <button type="button" aria-label="Critical alert sound" aria-pressed={soundEnabled} onClick={onToggleNotificationSound} className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-zinc-700 hover:bg-zinc-50">
+                    {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                    {soundEnabled ? 'On' : 'Off'}
+                  </button>
+                </div>
+              ) : null}
 
               <div className="max-h-72 overflow-y-auto divide-y divide-zinc-100">
-                {notifications.length === 0 ? (
+                {notificationsLoading ? (
+                  <div role="status" className="p-4 text-xs text-zinc-500">Loading notifications…</div>
+                ) : notificationError ? (
+                  <div role="alert" className="p-4 text-xs text-rose-700">Unable to refresh notifications.</div>
+                ) : notifications.length === 0 ? (
                   <div className="p-4 text-xs text-zinc-500 text-center">
                     No new notifications.
                   </div>
@@ -277,7 +292,8 @@ export default function Topbar({
                       type="button"
                       onClick={() => {
                         setIsNotifOpen(false)
-                        if (n.to) navigate(n.to)
+                        if (onOpenNotification) onOpenNotification(n)
+                        else if (n.to) navigate(n.to)
                       }}
                       className={`w-full text-left p-3 hover:bg-zinc-50 transition-colors flex items-start gap-2.5 ${
                         n.read ? 'opacity-75' : 'bg-zinc-50/70'
@@ -291,6 +307,7 @@ export default function Topbar({
                       <div className="flex-1 min-w-0">
                         <div className="text-xs font-semibold text-zinc-950 truncate">
                           {n.title}
+                          {n.critical ? <span className="ml-1.5 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">Critical</span> : null}
                         </div>
                         <div className="text-[11px] text-zinc-500 line-clamp-2 mt-0.5">
                           {n.body}

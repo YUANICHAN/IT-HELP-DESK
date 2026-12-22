@@ -5,11 +5,13 @@ import {
   CheckCircle2,
   Clock,
   Inbox,
+  PackageCheck,
   Plus,
   Wrench,
 } from 'lucide-react'
 import { useAuth } from '../../features/auth/useAuth.js'
 import { hasAnyCapability } from '../../shared/config/navigation.js'
+import { fetchAssetSummary } from '../../shared/api/assetsApi.js'
 import { fetchDashboard } from '../../shared/api/dashboardApi.js'
 import { dashboardKeys } from '../../shared/api/queryKeys.js'
 import { PriorityBadge, TicketStatusBadge } from '../../shared/components/ItsmBadges.jsx'
@@ -32,6 +34,13 @@ export default function TechnicianOverviewPage() {
     queryKey: dashboardKeys.detail({}),
     queryFn: ({ signal }) => fetchDashboard({}, { signal }),
   })
+
+  const assetSummaryQuery = useQuery({
+    queryKey: ['assets', 'summary'],
+    queryFn: ({ signal }) => fetchAssetSummary({ signal }),
+    enabled: canManageAssets,
+  })
+  const assetSummary = assetSummaryQuery.data
 
   const tech = dashboard?.sections?.technician
   const personal = dashboard?.sections?.personal
@@ -146,6 +155,42 @@ export default function TechnicianOverviewPage() {
           </div>
         </div>
       </div>
+
+      {canManageAssets ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-5">
+          <Link
+            to="/technician/assets"
+            className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-4 no-underline transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+              <span>Available Stock</span>
+              <PackageCheck className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-semibold text-zinc-950 font-mono tabular-nums">
+                {assetSummaryQuery.isLoading ? '—' : (assetSummary?.available ?? 0)}
+              </span>
+              <span className="text-[11px] text-zinc-500">Ready to deploy</span>
+            </div>
+          </Link>
+
+          <Link
+            to="/technician/assets"
+            className="bg-white border border-zinc-200 hover:border-zinc-300 rounded-xl p-4 no-underline transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-500 font-medium">
+              <span>Assets Under Repair</span>
+              <Wrench className="w-4 h-4 text-amber-600" />
+            </div>
+            <div className="mt-2 flex items-baseline justify-between gap-2">
+              <span className="text-2xl font-semibold text-zinc-950 font-mono tabular-nums">
+                {assetSummaryQuery.isLoading ? '—' : (assetSummary?.underRepair ?? 0)}
+              </span>
+              <span className="text-[11px] text-zinc-500">View inventory</span>
+            </div>
+          </Link>
+        </div>
+      ) : null}
 
       {/* 3. Team Workload & My Assigned Equipment */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">

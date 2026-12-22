@@ -11,6 +11,8 @@ import { Organization } from "../organization/organization.model.js";
 import { User } from "../users/user.model.js";
 import { clockNow } from "../../shared/time/clock.js";
 import { AUDIT_CATEGORIES } from "./admin.validation.js";
+import { Ticket } from "../tickets/ticket.model.js";
+import { buildTicketAccessFilter, viewerKind } from "../tickets/ticket.policy.js";
 
 const ROLE_NAMES = Object.freeze(["EMPLOYEE", "TECHNICIAN", "ADMINISTRATOR"]);
 const AUDIT_EVENT_TYPES = Object.freeze({
@@ -37,6 +39,7 @@ const AUDIT_EVENT_TYPES = Object.freeze({
     "BUSINESS_CALENDAR_UPDATED",
   ],
   REMOTE_SESSION: ["REMOTE_SESSION_REVOKED", "SESSION_REVOKED"],
+  TICKET: ["TICKET_CREATED", "TICKET_RESOLVED", "TICKET_CLOSED"],
 });
 const EVENT_CATEGORY_BY_TYPE = new Map(
   Object.entries(AUDIT_EVENT_TYPES).flatMap(([category, eventTypes]) =>
@@ -225,6 +228,7 @@ function safeAuditEvent(event) {
     ? {
         id: event.user._id.toString(),
         displayName: event.user.displayName,
+        avatarUrl: event.user.avatarUrl || null,
         department: event.user.department
           ? {
               id: event.user.department._id.toString(),
@@ -255,6 +259,12 @@ function safeAuditEvent(event) {
     actor,
     targetUser,
     targetDepartment,
+    ...(event.ticket || event.ticketReference ? {
+      ticket: {
+        id: event.ticket?._id?.toString() || null,
+        reference: event.ticket?.reference || event.ticketReference || null,
+      },
+    } : {}),
     ipAddress: event.ipAddress || null,
   };
 }
@@ -269,15 +279,16 @@ export async function adminAuditLogs(authentication, filters) {
     eventType: { $in: eventTypes },
   };
   if (filters.outcome) query.outcome = filters.outcome;
+  if (filters.ticketId) query.ticket = objectId(filters.ticketId);
 
   const [total, events] = await Promise.all([
     AuthenticationAudit.countDocuments(query),
     AuthenticationAudit.find(query)
-      .select("_id eventType outcome user targetUser department ipAddress occurredAt")
+      .select("_id eventType outcome user targetUser department ticket ticketReference ipAddress occurredAt")
       .populate({
         path: "user",
         match: { organization: organizationId },
-        select: "displayName department",
+        select: "displayName department avatarUrl",
         populate: {
           path: "department",
           match: { organization: organizationId },
@@ -294,14 +305,29 @@ export async function adminAuditLogs(authentication, filters) {
         match: { organization: organizationId },
         select: "code name",
       })
+      .populate({ path: "ticket", match: { organization: organizationId }, select: "reference" })
       .sort({ occurredAt: -1, _id: -1 })
       .skip((filters.page - 1) * filters.limit)
       .limit(filters.limit)
       .lean(),
   ]);
 
+  const ticketIds = events.map((event) => event.ticket?._id).filter(Boolean);
+  const accessibleTickets = ticketIds.length ? await Ticket.find({
+    $and: [buildTicketAccessFilter(authentication), { _id: { $in: ticketIds } }],
+  }).select("organization requester requesterDepartment assignee status approvalStatus").lean() : [];
+  const openableTickets = new Set(accessibleTickets.filter((ticket) => {
+    try { viewerKind(authentication, ticket); return true; } catch (error) {
+      if (error.status === 404) return false;
+      throw error;
+    }
+  }).map((ticket) => ticket._id.toString()));
   return {
-    events: events.map(safeAuditEvent),
+    events: events.map((event) => {
+      const result = safeAuditEvent(event);
+      if (result.ticket) result.ticket.canOpen = openableTickets.has(result.ticket.id);
+      return result;
+    }),
     pagination: {
       page: filters.page,
       limit: filters.limit,

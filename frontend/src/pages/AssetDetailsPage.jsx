@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowLeftRight, RotateCcw, Wrench } from 'lucide-react'
+import { Link, useLocation, useParams } from 'react-router-dom'
+import { ArrowLeft, ArrowLeftRight, RotateCcw, UserPlus, Wrench } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
 import {
   fetchAssetDetail,
@@ -14,20 +14,37 @@ import { useToast } from '../shared/feedback/useToast.js'
 import {
   getRoleBasePath,
   hasAnyCapability,
-  normalizeRole,
 } from '../shared/config/navigation.js'
 import { AssetStatusBadge, ConditionBadge } from '../shared/components/ItsmBadges.jsx'
 import Modal from '../shared/components/Modal.jsx'
+import UserAvatar from '../shared/components/UserAvatar.jsx'
 
 const CONDITION_OPTIONS = ['GOOD', 'FAIR', 'DAMAGED', 'UNSERVICEABLE']
+
+function resolveCustodian(custody, usersMap, custodian = custody?.custodian) {
+  const custodianId = custody?.custodianId ??
+    (typeof custodian === 'string' ? custodian : custodian?.id)
+  const directoryUser = usersMap.get(custodianId)
+  return {
+    displayName: custody?.custodianName || custodian?.displayName || directoryUser?.displayName || custodianId || 'Unknown user',
+    email: custody?.custodianEmail || custodian?.email || directoryUser?.email,
+    avatarUrl: custody?.custodianAvatarUrl || custodian?.avatarUrl || custodian?.profilePictureUrl ||
+      directoryUser?.avatarUrl || directoryUser?.profilePictureUrl,
+  }
+}
 
 export default function AssetDetailsPage() {
   const { assetTag: assetId } = useParams()
   const { user, identity } = useAuth()
   const { showToast } = useToast()
   const queryClient = useQueryClient()
-  const basePath = getRoleBasePath(normalizeRole(user?.role))
+  const location = useLocation()
+  const basePath = getRoleBasePath(user?.role, location.pathname)
 
+  const [isAssignOpen, setIsAssignOpen] = useState(false)
+  const [assignCustodianId, setAssignCustodianId] = useState('')
+  const [assignLocationId, setAssignLocationId] = useState('')
+  const [assignError, setAssignError] = useState('')
   const [isReturnOpen, setIsReturnOpen] = useState(false)
   const [returnCondition, setReturnCondition] = useState('GOOD')
   const [returnNotes, setReturnNotes] = useState('')
@@ -43,6 +60,8 @@ export default function AssetDetailsPage() {
   const canManage =
     asset?.viewer === 'MANAGER' &&
     hasAnyCapability(identity?.permissions, ['asset_manage'], asset?.departmentId)
+  const canAssign = canManage && asset?.status === 'AVAILABLE' &&
+    ['GOOD', 'FAIR'].includes(asset?.condition)
 
   const custodyQuery = useQuery({
     queryKey: ['assets', assetId, 'custody'],
@@ -73,6 +92,13 @@ export default function AssetDetailsPage() {
   )
   const deptMap = new Map(
     (directoryQuery.data?.departments ?? []).map((d) => [d.id, d]),
+  )
+  const eligibleCustodians = (directoryQuery.data?.users ?? []).filter((person) =>
+    person.role === 'EMPLOYEE' && person.departmentId === asset?.departmentId &&
+    (!person.accountStatus || person.accountStatus === 'ACTIVE'),
+  )
+  const eligibleLocations = (directoryQuery.data?.locations ?? []).filter((place) =>
+    place.departmentId === asset?.departmentId,
   )
 
   const conditionMutation = useMutation({
@@ -108,6 +134,49 @@ export default function AssetDetailsPage() {
       setReturnError(err?.message || 'Unable to return asset.')
     },
   })
+
+  const assignMutation = useMutation({
+    mutationFn: ({ targetAssetId, payload }) => runAssetCommand(targetAssetId, 'assign', payload),
+    onSuccess: (updated, { targetAssetId }) => {
+      queryClient.setQueryData(assetKeys.detail(targetAssetId), updated)
+      queryClient.invalidateQueries({ queryKey: assetKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: ['assets', targetAssetId, 'custody'] })
+      queryClient.invalidateQueries({ queryKey: ['assets', targetAssetId, 'events'] })
+      showToast(`Asset ${updated.assetTag} assigned to custodian.`)
+      setAssignCustodianId('')
+      setAssignLocationId('')
+      setAssignError('')
+      setIsAssignOpen(false)
+    },
+    onError: (err) => {
+      setAssignError(err?.message || 'Unable to assign asset.')
+    },
+  })
+
+  function handleAssignSubmit(e) {
+    e.preventDefault()
+    setAssignError('')
+    if (!canAssign) {
+      setAssignError('Only available assets in GOOD or FAIR condition can be assigned.')
+      return
+    }
+    if (!eligibleCustodians.some((person) => person.id === assignCustodianId)) {
+      setAssignError('Select an active employee in this department.')
+      return
+    }
+    if (assignLocationId && !eligibleLocations.some((place) => place.id === assignLocationId)) {
+      setAssignError('Select a location in this department.')
+      return
+    }
+    assignMutation.mutate({
+      targetAssetId: asset.id,
+      payload: {
+        expectedVersion: asset.version,
+        custodianId: assignCustodianId,
+        ...(assignLocationId ? { locationId: assignLocationId } : {}),
+      },
+    })
+  }
 
   function handleReturnSubmit(e) {
     e.preventDefault()
@@ -149,7 +218,7 @@ export default function AssetDetailsPage() {
   const linkedTickets = ticketsQuery.data?.tickets ?? []
   const currentCustody = asset.currentCustody
   const currentCustodian = currentCustody
-    ? usersMap.get(currentCustody.custodianId)
+    ? resolveCustodian(currentCustody, usersMap, asset.custodian ?? currentCustody.custodian)
     : null
   const owningDept = deptMap.get(asset.departmentId)
   const displayTitle =
@@ -162,6 +231,7 @@ export default function AssetDetailsPage() {
         <div className="flex items-center gap-2.5">
           <Link
             to={`${basePath}/assets`}
+            aria-label="Back to inventory"
             title="Back to inventory"
             className="p-1.5 bg-white border border-zinc-200 rounded-lg text-zinc-500 hover:text-zinc-950 hover:bg-zinc-50 no-underline"
           >
@@ -183,6 +253,22 @@ export default function AssetDetailsPage() {
 
         {canManage ? (
           <div className="flex items-center gap-2 flex-wrap">
+            {canAssign ? (
+              <button
+                type="button"
+                disabled={conditionMutation.isPending || assignMutation.isPending}
+                onClick={() => {
+                  setAssignCustodianId('')
+                  setAssignLocationId('')
+                  setAssignError('')
+                  setIsAssignOpen(true)
+                }}
+                className="px-3 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1.5 disabled:opacity-60"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                Assign Asset
+              </button>
+            ) : null}
             {asset.status === 'ASSIGNED' ? (
               <button
                 type="button"
@@ -314,17 +400,20 @@ export default function AssetDetailsPage() {
               ) : (
                 <div className="divide-y divide-zinc-100 text-xs">
                   {custodyRecords.map((c) => {
-                    const holder = usersMap.get(c.custodianId)
+                    const holder = resolveCustodian(c, usersMap)
                     return (
                       <div key={c.id} className="p-4 flex items-center justify-between gap-3">
-                        <div>
-                          <div className="font-semibold text-zinc-950">
-                            {holder ? `${holder.displayName} (${holder.email})` : c.custodianId}
-                          </div>
-                          <div className="text-zinc-500 mt-0.5">
-                            {c.department?.name || 'Department'}
-                            {c.location?.name ? ` • ${c.location.name}` : ''}
-                            {c.returnNotes ? ` — ${c.returnNotes}` : ''}
+                        <div className="flex items-center gap-2 min-w-0">
+                          <UserAvatar name={holder.displayName} avatarUrl={holder.avatarUrl} />
+                          <div className="min-w-0">
+                            <div className="font-semibold text-zinc-950">
+                              {holder.displayName}{holder.email ? ` (${holder.email})` : ''}
+                            </div>
+                            <div className="text-zinc-500 mt-0.5">
+                              {c.department?.name || 'Department'}
+                              {c.location?.name ? ` • ${c.location.name}` : ''}
+                              {c.returnNotes ? ` — ${c.returnNotes}` : ''}
+                            </div>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
@@ -416,14 +505,17 @@ export default function AssetDetailsPage() {
             <div className="text-zinc-500 font-medium mb-1">Current Custodian</div>
             {currentCustody ? (
               <div className="p-2.5 rounded-lg bg-zinc-50 border border-zinc-200">
-                <div className="font-semibold text-zinc-950">
-                  {currentCustodian?.displayName || currentCustody.custodianId}
-                </div>
-                {currentCustodian?.email ? (
-                  <div className="text-[11px] text-zinc-500">{currentCustodian.email}</div>
-                ) : null}
-                <div className="text-[11px] text-zinc-400 mt-0.5">
-                  {currentCustody.location?.name || currentCustody.department?.name || ''}
+                <div className="flex items-center gap-2">
+                  <UserAvatar name={currentCustodian.displayName} avatarUrl={currentCustodian.avatarUrl} />
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-950">{currentCustodian.displayName}</div>
+                    {currentCustodian.email ? (
+                      <div className="text-[11px] text-zinc-500">{currentCustodian.email}</div>
+                    ) : null}
+                    <div className="text-[11px] text-zinc-400 mt-0.5">
+                      {currentCustody.location?.name || currentCustody.department?.name || ''}
+                    </div>
+                  </div>
                 </div>
               </div>
             ) : asset.myAssignment ? (
@@ -441,6 +533,100 @@ export default function AssetDetailsPage() {
           </div>
         </div>
       </div>
+
+      <Modal
+        isOpen={isAssignOpen}
+        title="Assign Asset"
+        onClose={() => {
+          if (!assignMutation.isPending) setIsAssignOpen(false)
+        }}
+        footer={
+          <>
+            <button
+              type="button"
+              disabled={assignMutation.isPending}
+              onClick={() => setIsAssignOpen(false)}
+              className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50 disabled:opacity-60"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="assign-asset-form"
+              disabled={!canAssign || !assignCustodianId || directoryQuery.isLoading || directoryQuery.isError || conditionMutation.isPending || assignMutation.isPending}
+              className="px-3.5 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg disabled:opacity-60"
+            >
+              {assignMutation.isPending ? 'Assigning…' : 'Assign Asset'}
+            </button>
+          </>
+        }
+      >
+        <form id="assign-asset-form" onSubmit={handleAssignSubmit} aria-busy={assignMutation.isPending} className="space-y-3.5">
+          <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-3">
+            <div className="font-mono font-medium text-zinc-950">{asset.assetTag}</div>
+            <div className="mt-0.5 text-zinc-500">{displayTitle} · {owningDept?.name || asset.departmentId}</div>
+          </div>
+          {assignError ? (
+            <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+              {assignError}
+            </div>
+          ) : null}
+          {!canAssign ? (
+            <div role="alert" className="text-xs text-rose-700">This asset is no longer available for assignment.</div>
+          ) : null}
+          {directoryQuery.isError ? (
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-700">
+              Unable to load employees and locations.{' '}
+              <button type="button" onClick={() => directoryQuery.refetch()} className="font-medium underline underline-offset-2">Retry</button>
+            </div>
+          ) : directoryQuery.isLoading ? (
+            <p className="text-xs text-zinc-500">Loading employees and locations…</p>
+          ) : (
+            <fieldset disabled={assignMutation.isPending}>
+              <legend className="mb-1 text-xs font-medium text-zinc-700">Recipient custodian</legend>
+              {eligibleCustodians.length ? (
+                <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                  {eligibleCustodians.map((person) => (
+                    <label key={person.id} className={`flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 ${assignCustodianId === person.id ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200 bg-white hover:bg-zinc-50'}`}>
+                      <input
+                        type="radio"
+                        name="asset-custodian"
+                        value={person.id}
+                        required
+                        checked={assignCustodianId === person.id}
+                        onChange={() => setAssignCustodianId(person.id)}
+                        className="h-3.5 w-3.5 shrink-0 accent-zinc-900"
+                      />
+                      <UserAvatar name={person.displayName} avatarUrl={person.avatarUrl} profilePictureUrl={person.profilePictureUrl} />
+                      <span className="min-w-0">
+                        <span className="block font-medium text-zinc-950">{person.displayName}</span>{' '}
+                        <span className="block break-all text-[11px] text-zinc-500">{person.email}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-500">No active employees in this department.</p>
+              )}
+            </fieldset>
+          )}
+          <div>
+            <label htmlFor="assign-asset-location" className="mb-1 block text-xs font-medium text-zinc-700">Assigned location (optional)</label>
+            <select
+              id="assign-asset-location"
+              value={assignLocationId}
+              onChange={(e) => setAssignLocationId(e.target.value)}
+              disabled={directoryQuery.isLoading || directoryQuery.isError || assignMutation.isPending}
+              className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none disabled:opacity-60"
+            >
+              <option value="">No specific location</option>
+              {eligibleLocations.map((place) => (
+                <option key={place.id} value={place.id}>{place.name}{place.code ? ` (${place.code})` : ''}</option>
+              ))}
+            </select>
+          </div>
+        </form>
+      </Modal>
 
       {/* Return Custody Modal */}
       <Modal

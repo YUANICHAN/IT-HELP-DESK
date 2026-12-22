@@ -29,6 +29,13 @@ test("Step 11 authorized dashboards, reports, audit, and health evidence", async
       let employee = data(await fixture.request("/dashboard", { actor: "employee" })).dashboard;
       assert.equal(employee.sections.personal.activeTickets, 1);
       assert.equal(employee.sections.personal.awaitingConfirmation, 0);
+      await TicketEvent.create(Array.from({ length: 12 }, (_, index) => ({
+        organization: fixture.org._id, ticket: employeeTicket.id, actor: fixture.users.employee._id,
+        type: "PUBLIC_REPLY_ADDED", visibility: "PUBLIC", occurredAt: new Date(Date.now() + index), data: {},
+      })));
+      const activity = data(await fixture.request("/dashboard", { actor: "employee" })).dashboard.sections.personal.recentUpdates;
+      assert.ok(activity.some((event) => event.type === "CREATED"));
+      assert.equal(activity.some((event) => ["PUBLIC_REPLY_ADDED", "INTERNAL_NOTE_ADDED"].includes(event.type)), false);
 
       await Ticket.updateOne(
         { _id: peerTicket.id },

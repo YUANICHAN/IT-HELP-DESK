@@ -12,6 +12,7 @@ function serializedNotification(notification, authorization) {
   return {
     id: notification._id.toString(),
     eventType: notification.eventType,
+    priority: authorization.resource?.priority || notification.metadata?.priority || null,
     title: notification.title,
     resource: {
       type: notification.aggregateType,
@@ -80,4 +81,15 @@ export async function markNotificationRead(authentication, notificationId) {
     notification.readAt = readAt;
   }
   return serializedNotification(notification, authorization);
+}
+
+export async function markAllNotificationsRead(authentication) {
+  const permitted = await permittedRows(authentication);
+  const ids = permitted.filter(({ row }) => !row.readAt).map(({ row }) => row._id);
+  if (!ids.length) return { updated: 0 };
+  const result = await Notification.updateMany({
+    _id: { $in: ids }, organization: authentication.user.organizationId,
+    recipient: authentication.user.id, readAt: null,
+  }, { $set: { readAt: clockNow() } });
+  return { updated: result.modifiedCount };
 }

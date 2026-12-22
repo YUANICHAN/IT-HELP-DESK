@@ -260,6 +260,7 @@ describe('application routes', () => {
           operationalRequestMade = true
           return HttpResponse.json({ data: { report: {} } })
         }),
+        http.get('*/api/v1/notifications', () => HttpResponse.json({ data: { notifications: [], unreadTotal: 0 } })),
         http.get('*/api/v1/*', () => {
           operationalRequestMade = true
           return HttpResponse.json({ data: {} })

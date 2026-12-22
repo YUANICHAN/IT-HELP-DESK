@@ -195,7 +195,7 @@ export async function runTicketCommand({
           ...(canViewInternal(auth, ticket) ? {} : {
             visibility: "PUBLIC"
           })
-        }).populate("author", "displayName");
+        }).populate("author", "displayName avatarUrl");
         if (!comment) throw ticketNotFound();
         return {
           comment: serializeComment(comment),

@@ -3,6 +3,11 @@ import { createIdempotencyManager, serializeJsonBody } from './idempotency.js'
 
 const idempotency = createIdempotencyManager()
 
+const ACTION_PATHS = {
+  comment: 'comments',
+  worklog: 'worklogs',
+}
+
 async function runIdempotentJson({ scope, path, method = 'POST', body }) {
   const serializedBody = serializeJsonBody(body)
   const { key } = idempotency.begin(scope, serializedBody)
@@ -60,9 +65,10 @@ export async function createTicket(payload) {
 export async function runTicketCommand(ticketId, action, payload) {
   const encodedId = encodeURIComponent(ticketId)
   const isPatch = action === 'patch'
+  const segment = ACTION_PATHS[action] ?? action
   return runIdempotentJson({
     scope: `tickets:${ticketId}:${action}`,
-    path: isPatch ? `/tickets/${encodedId}` : `/tickets/${encodedId}/${action}`,
+    path: isPatch ? `/tickets/${encodedId}` : `/tickets/${encodedId}/${segment}`,
     method: isPatch ? 'PATCH' : 'POST',
     body: payload,
   })

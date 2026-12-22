@@ -1,47 +1,18 @@
 import { useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Bell, CheckCheck } from 'lucide-react'
-import { useAuth } from '../features/auth/useAuth.js'
-import {
-  fetchNotifications,
-  markNotificationRead,
-} from '../shared/api/operationsApi.js'
-import { notificationKeys } from '../shared/api/queryKeys.js'
-import { getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
+import useNotifications from '../features/notifications/useNotifications.js'
 
 export default function NotificationsPage() {
-  const { user } = useAuth()
-  const queryClient = useQueryClient()
-  const basePath = getRoleBasePath(normalizeRole(user?.role))
+  const { query, notifications, unreadCount, markRead, markingRead, markAllRead } = useNotifications()
+  const { isLoading, error } = query
 
   const [filter, setFilter] = useState('all')
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: notificationKeys.list({ page: 1, limit: 50 }),
-    queryFn: ({ signal }) =>
-      fetchNotifications({ page: 1, limit: 50 }, { signal }),
-  })
-
-  const notifications = data?.notifications ?? []
-  const unreadCount = notifications.filter((n) => !n.readAt && !n.read).length
   const visibleNotifications =
     filter === 'unread'
       ? notifications.filter((n) => !n.readAt && !n.read)
       : notifications
-
-  const readMutation = useMutation({
-    mutationFn: (id) => markNotificationRead(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: notificationKeys.lists() })
-    },
-  })
-
-  async function markAllRead() {
-    const unread = notifications.filter((n) => !n.readAt && !n.read)
-    await Promise.allSettled(unread.map((n) => markNotificationRead(n.id)))
-    queryClient.invalidateQueries({ queryKey: notificationKeys.lists() })
-  }
 
   return (
     <div className="max-w-3xl mx-auto">
@@ -59,8 +30,8 @@ export default function NotificationsPage() {
         {unreadCount > 0 ? (
           <button
             type="button"
-            disabled={readMutation.isPending}
-            onClick={markAllRead}
+            disabled={markingRead}
+            onClick={() => markAllRead()}
             className="px-3 py-1.5 text-xs font-medium bg-white border border-zinc-200 rounded-lg text-zinc-950 hover:bg-zinc-50 inline-flex items-center gap-1.5 self-start sm:self-auto"
           >
             <CheckCheck className="w-3.5 h-3.5 text-zinc-900" />
@@ -118,11 +89,7 @@ export default function NotificationsPage() {
         ) : (
           visibleNotifications.map((item) => {
             const isRead = Boolean(item.readAt || item.read)
-            const recordLink = item.ticketId
-              ? `${basePath}/tickets/${item.ticketId}`
-              : item.assetId
-                ? `${basePath}/assets/${item.assetId}`
-                : null
+            const recordLink = item.to
 
             return (
               <div
@@ -139,9 +106,10 @@ export default function NotificationsPage() {
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-semibold text-zinc-950">
-                        {item.title || item.type?.replace(/_/g, ' ') || 'Notification'}
-                      </span>
+                      {recordLink ? (
+                        <Link to={recordLink} onClick={() => { if (!isRead) markRead(item.id) }} className="text-xs font-semibold text-zinc-950 hover:underline">{item.title}</Link>
+                      ) : <span className="text-xs font-semibold text-zinc-950">{item.title}</span>}
+                      {item.critical ? <span className="rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[11px] font-medium text-rose-700">Critical</span> : null}
                       {item.type ? (
                         <span className="px-1.5 py-0.2 rounded text-[10px] font-medium bg-zinc-100 text-zinc-500 border border-zinc-200">
                           {item.type}
@@ -163,7 +131,7 @@ export default function NotificationsPage() {
                         <Link
                           to={recordLink}
                           onClick={() => {
-                            if (!isRead) readMutation.mutate(item.id)
+                            if (!isRead) markRead(item.id)
                           }}
                           className="font-medium text-zinc-900 no-underline hover:underline inline-flex items-center gap-0.5"
                         >
@@ -177,8 +145,8 @@ export default function NotificationsPage() {
                 {!isRead ? (
                   <button
                     type="button"
-                    disabled={readMutation.isPending}
-                    onClick={() => readMutation.mutate(item.id)}
+                    disabled={markingRead}
+                    onClick={() => markRead(item.id)}
                     className="text-[11px] font-medium text-zinc-500 hover:text-zinc-950 shrink-0"
                   >
                     Mark read

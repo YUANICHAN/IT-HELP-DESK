@@ -1,15 +1,25 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../features/auth/useAuth.js'
 import Sidebar from '../shared/components/Sidebar.jsx'
 import Topbar from '../shared/components/Topbar.jsx'
 import { confirmLogout, showLogoutToast } from '../shared/utils/confirmLogout.js'
+import useNotifications from '../features/notifications/useNotifications.js'
+import useNotificationSound from '../features/notifications/useNotificationSound.js'
+import useNotificationAlerts from '../features/notifications/useNotificationAlerts.js'
 
 export default function AppLayout() {
   const auth = useAuth()
   const navigate = useNavigate()
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
+  const { query, notifications, unreadCount, markRead, markAllRead, markingRead } = useNotifications({ poll: true })
+  const sound = useNotificationSound(auth.user?.id)
+  const openNotification = useCallback((notification) => {
+    if (!notification.read) markRead(notification.id)
+    if (notification.to) navigate(notification.to)
+  }, [markRead, navigate])
+  useNotificationAlerts({ userId: auth.user?.id, query, notifications, onOpen: openNotification, playCritical: sound.playCritical })
 
   async function handleSignOut() {
     const confirmed = await confirmLogout({
@@ -46,6 +56,15 @@ export default function AppLayout() {
           user={auth.user}
           onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
           onSignOut={handleSignOut}
+          notifications={notifications}
+          notificationUnreadCount={unreadCount}
+          onMarkAllRead={markAllRead}
+          markingNotificationsRead={markingRead}
+          onOpenNotification={openNotification}
+          notificationError={query.isError}
+          notificationsLoading={query.isPending}
+          soundEnabled={sound.enabled}
+          onToggleNotificationSound={sound.toggle}
         />
 
         <main className="flex-1 p-4 lg:p-6 max-w-[1480px] w-full mx-auto">

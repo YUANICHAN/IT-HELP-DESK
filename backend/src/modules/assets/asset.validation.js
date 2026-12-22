@@ -61,7 +61,6 @@ export function validateAssetQuery(query, selectable = false) {
   for (const key of ["departmentId", "locationId", "serviceItemId"]) if (query[key]) result[key] = objectId(query[key], key);
   if (selectable && !result.serviceItemId) invalid("serviceItemId is required for selection.");
   if (query.category) result.category = choice(query.category, ASSET_CATEGORIES, "category");
-  if (query.status) result.status = choice(query.status, ASSET_STATUSES, "status");
-  if (query.search) result.search = text(query.search, "search", 1, 120);
+  if (query.status) result.status = choice(query.status, selectable ? ASSET_STATUSES : [...ASSET_STATUSES, "ACTIVE"], "status");  if (query.search) result.search = text(query.search, "search", 1, 120);
   return result;
 }

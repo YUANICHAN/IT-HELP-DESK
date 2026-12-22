@@ -9,11 +9,15 @@ at `GET /api/v1/health`. There are no frontend changes or new runtime packages.
 `plan.md` contains a proposed directory tree, not the policy tables referenced
 in the task. The following explicit defaults are implemented and tested:
 
-| Impact / urgency | HIGH | MEDIUM | LOW |
-| --- | --- | --- | --- |
-| HIGH | P1 | P2 | P3 |
-| MEDIUM | P2 | P3 | P4 |
-| LOW | P3 | P4 | P4 |
+| Impact / urgency | CRITICAL | HIGH | MEDIUM | LOW |
+| --- | --- | --- | --- | --- |
+| HIGH | P1 | P1 | P2 | P3 |
+| MEDIUM | P1 | P2 | P3 | P4 |
+| LOW | P1 | P3 | P4 | P4 |
+
+Critical urgency maps to P1 (Critical) and uses the service's configured P1 SLA
+budgets. Impact remains LOW, MEDIUM, or HIGH. Catalog responses declare the
+supported urgency levels in each item's `allowedUrgencies`.
 
 New tickets keep the previous MEDIUM impact default. Triage may choose a
 different priority only with a reason. Categories come from the ticket's

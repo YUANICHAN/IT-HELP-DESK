@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
 import { fetchQueue, fetchTickets } from '../shared/api/ticketsApi.js'
@@ -68,8 +68,9 @@ function UserProfileCell({ user, fallbackText = '—', isMuted = false }) {
 
 export default function TicketsListPage({ onlyAssignedToMe = false }) {
   const { user } = useAuth()
+  const location = useLocation()
   const normalizedRole = normalizeRole(user?.role)
-  const basePath = getRoleBasePath(normalizedRole)
+  const basePath = getRoleBasePath(user?.role, location.pathname)
   const isEmployee = normalizedRole === ROLES.EMPLOYEE
 
   const [search, setSearch] = useState('')

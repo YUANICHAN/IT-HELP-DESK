@@ -71,10 +71,12 @@ export function serializeTicket(authentication, ticket) {
           summary: ticket.resolution.summary,
           code: ticket.resolution.code,
           resolvedBy: idOf(ticket.resolution.resolvedBy),
+          resolvedByUser: safePerson(ticket.resolution.resolvedBy),
           resolvedAt: ticket.resolution.resolvedAt,
         }
       : null,
     closedAt: ticket.closedAt || null,
+    closedBy: safePerson(ticket.closedBy),
     version: ticket.version,
     viewer: kind,
     createdAt: ticket.createdAt,

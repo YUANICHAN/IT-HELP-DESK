@@ -21,6 +21,7 @@ export default function AssetTransfersPage() {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [assetSearch, setAssetSearch] = useState('')
   const [selectedAssetId, setSelectedAssetId] = useState('')
+  const [custodianDeptFilter, setCustodianDeptFilter] = useState('')
   const [custodianId, setCustodianId] = useState('')
   const [locationId, setLocationId] = useState('')
   const [modalError, setModalError] = useState('')
@@ -48,7 +49,12 @@ export default function AssetTransfersPage() {
   })
 
   const allUsers = directoryQuery.data?.users ?? []
+  const departments = directoryQuery.data?.departments ?? []
   const allLocations = directoryQuery.data?.locations ?? []
+  const departmentLabels = new Map(
+    departments.map((department) => [department.id, department.code || department.name]),
+  )
+  const departmentLabel = (departmentId) => departmentLabels.get(departmentId) || 'Unassigned'
   const approvals = approvalsQuery.data?.approvals ?? []
   const availableAssets = (assetsQuery.data?.assets ?? []).filter((a) =>
     ['GOOD', 'FAIR'].includes(a.condition),
@@ -56,20 +62,17 @@ export default function AssetTransfersPage() {
 
   const activeAsset =
     availableAssets.find((a) => a.id === selectedAssetId) || availableAssets[0] || null
-  const eligibleCustodians = activeAsset
-    ? allUsers.filter(
-        (u) => u.role === 'EMPLOYEE' && u.departmentId === activeAsset.departmentId,
-      )
-    : []
-  const eligibleLocations = activeAsset
-    ? allLocations.filter((l) => l.departmentId === activeAsset.departmentId)
-    : []
+  const eligibleCustodians = custodianDeptFilter
+    ? allUsers.filter((u) => u.departmentId === custodianDeptFilter)
+    : allUsers
+  const eligibleLocations = allLocations
 
   const assignMutation = useMutation({
     mutationFn: ({ assetId, payload }) =>
       runAssetCommand(assetId, 'assign', payload),
     onSuccess: (updatedAsset) => {
       queryClient.invalidateQueries({ queryKey: assetKeys.lists() })
+      queryClient.invalidateQueries({ queryKey: ['assets', 'summary'] })
       showToast(`Asset ${updatedAsset.assetTag} assigned to custodian.`)
       setCustodianId('')
       setLocationId('')
@@ -113,7 +116,7 @@ export default function AssetTransfersPage() {
       payload: {
         expectedVersion: activeAsset.version,
         custodianId: custodianId.trim(),
-        ...(locationId.trim() ? { locationId: locationId.trim() } : {}),
+        locationId: locationId.trim() || null,
       },
     })
   }
@@ -136,6 +139,7 @@ export default function AssetTransfersPage() {
           onClick={() => {
             setAssetSearch('')
             setSelectedAssetId(availableAssets[0]?.id || '')
+            setCustodianDeptFilter('')
             setCustodianId('')
             setLocationId('')
             setModalError('')
@@ -310,8 +314,6 @@ export default function AssetTransfersPage() {
               onChange={(e) => {
                 setAssetSearch(e.target.value)
                 setSelectedAssetId('')
-                setCustodianId('')
-                setLocationId('')
               }}
               aria-label="Filter assets"
               placeholder="Filter"
@@ -324,8 +326,6 @@ export default function AssetTransfersPage() {
               value={activeAsset?.id || ''}
               onChange={(e) => {
                 setSelectedAssetId(e.target.value)
-                setCustodianId('')
-                setLocationId('')
               }}
               className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg"
             >
@@ -334,7 +334,7 @@ export default function AssetTransfersPage() {
               ) : (
                 availableAssets.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.assetTag} — {a.model || a.category} ({a.condition})
+                    {a.assetTag} — {a.model || a.category} ({a.condition}) · {departmentLabel(a.departmentId)}
                   </option>
                 ))
               )}
@@ -343,22 +343,58 @@ export default function AssetTransfersPage() {
 
           <div>
             <label className="block text-xs font-semibold text-zinc-950 mb-1">
-              Recipient Custodian (Same Department) *
+              Recipient Department (Optional)
+            </label>
+            <select
+              value={custodianDeptFilter}
+              onChange={(e) => {
+                const nextDepartmentId = e.target.value
+                const selectedCustodian = allUsers.find((u) => u.id === custodianId)
+                setCustodianDeptFilter(nextDepartmentId)
+                if (
+                  nextDepartmentId &&
+                  custodianId &&
+                  selectedCustodian?.departmentId !== nextDepartmentId
+                ) {
+                  setCustodianId('')
+                  setLocationId('')
+                }
+              }}
+              className="w-full h-9 mb-2 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
+            >
+              <option value="">All Departments</option>
+              {departments.map((department) => (
+                <option key={department.id} value={department.id}>
+                  {department.name}{department.code ? ` (${department.code})` : ''}
+                </option>
+              ))}
+            </select>
+
+            <label className="block text-xs font-semibold text-zinc-950 mb-1">
+              Recipient Custodian *
             </label>
             <select
               required
               value={custodianId}
-              onChange={(e) => setCustodianId(e.target.value)}
+              onChange={(e) => {
+                const nextCustodianId = e.target.value
+                const selectedCustodian = eligibleCustodians.find((u) => u.id === nextCustodianId)
+                setCustodianId(nextCustodianId)
+                setLocationId(
+                  allLocations.find((l) => l.departmentId === selectedCustodian?.departmentId)?.id || '',
+                )
+              }}
               className="w-full h-9 px-2.5 text-xs bg-white border border-zinc-200 rounded-lg focus:border-zinc-900 focus:outline-none"
             >
               <option value="">
                 {eligibleCustodians.length === 0
-                  ? 'No active employees in asset department'
-                  : 'Select recipient employee…'}
+                  ? 'No active organization users'
+                  : 'Select recipient custodian…'}
               </option>
               {eligibleCustodians.map((u) => (
                 <option key={u.id} value={u.id}>
-                  {u.displayName} ({u.email})
+                  {u.displayName} ({u.email}) — {departmentLabel(u.departmentId)}
+                  {u.role !== 'EMPLOYEE' ? ` · ${u.role}` : ''}
                 </option>
               ))}
             </select>
@@ -376,7 +412,7 @@ export default function AssetTransfersPage() {
               <option value="">No specific location</option>
               {eligibleLocations.map((loc) => (
                 <option key={loc.id} value={loc.id}>
-                  {loc.name}{loc.code ? ` (${loc.code})` : ''}
+                  {loc.name}{loc.code ? ` (${loc.code})` : ''} — {departmentLabel(loc.departmentId)}
                 </option>
               ))}
             </select>

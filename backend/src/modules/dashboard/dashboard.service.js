@@ -40,6 +40,7 @@ async function safeRecentUpdates(ticketFilter, limit = 10) {
         return find(ticketFilter);
       })(),
       visibility: "PUBLIC",
+      type: { $nin: ["PUBLIC_REPLY_ADDED", "PRIVATE_REPLY_ADDED", "INTERNAL_NOTE_ADDED"] },
     }) },
     {
       $lookup: {

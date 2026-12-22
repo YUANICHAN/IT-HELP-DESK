@@ -147,4 +147,8 @@ export function isAssignedTechnician(authentication, ticket) {
 
 export const TERMINAL_STATUSES = Object.freeze(["CLOSED", "REJECTED", "CANCELLED"]);
 export const ACTIVE_STATUSES = Object.freeze(["NEW", "OPEN", "IN_PROGRESS", "WAITING_REQUESTER", "WAITING_VENDOR"]);
-export const PRIORITY_MATRIX = Object.freeze({ HIGH: { HIGH: "P1", MEDIUM: "P2", LOW: "P3" }, MEDIUM: { HIGH: "P2", MEDIUM: "P3", LOW: "P4" }, LOW: { HIGH: "P3", MEDIUM: "P4", LOW: "P4" } });
+export const PRIORITY_MATRIX = Object.freeze({
+  HIGH: { CRITICAL: "P1", HIGH: "P1", MEDIUM: "P2", LOW: "P3" },
+  MEDIUM: { CRITICAL: "P1", HIGH: "P2", MEDIUM: "P3", LOW: "P4" },
+  LOW: { CRITICAL: "P1", HIGH: "P3", MEDIUM: "P4", LOW: "P4" },
+});

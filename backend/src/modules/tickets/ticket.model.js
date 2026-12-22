@@ -11,7 +11,9 @@ export const TICKET_STATUSES = Object.freeze([
   "CLOSED",
   "WAITING_REQUESTER", "WAITING_VENDOR", "WAITING_APPROVAL", "REJECTED", "CANCELLED",
 ]);
-export const TICKET_URGENCIES = Object.freeze(["LOW", "MEDIUM", "HIGH"]);
+export const URGENCY_LEVELS = Object.freeze(["LOW", "MEDIUM", "HIGH", "CRITICAL"]);
+export const TICKET_URGENCIES = URGENCY_LEVELS;
+export const TICKET_IMPACTS = Object.freeze(["LOW", "MEDIUM", "HIGH"]);
 export const TICKET_PRIORITIES = Object.freeze(["P1", "P2", "P3", "P4"]);
 export const RESOLUTION_CODES = Object.freeze([
   "FIXED",
@@ -88,7 +90,7 @@ const ticketSchema = new Schema(
       maxlength: 5000,
     },
     urgency: { type: String, required: true, enum: TICKET_URGENCIES },
-    impact: { type: String, required: true, enum: ["LOW", "MEDIUM", "HIGH"] },
+    impact: { type: String, required: true, enum: TICKET_IMPACTS },
     priority: {
       type: String,
       required: true,
