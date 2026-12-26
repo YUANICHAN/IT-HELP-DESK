@@ -1,12 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
+  ExternalLink,
+  Maximize2,
+  Minimize2,
+  Minus,
+  Monitor,
   Play,
   UserCheck,
+  X,
 } from 'lucide-react'
 import { useAuth } from '../features/auth/useAuth.js'
 import TicketConversation from '../features/tickets/TicketConversation.jsx'
@@ -16,6 +22,7 @@ import {
   fetchTicketDetail,
   fetchTicketEvents,
   runTicketCommand,
+  startRemoteSupportSession,
 } from '../shared/api/ticketsApi.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 import { useToast } from '../shared/feedback/useToast.js'
@@ -74,6 +81,33 @@ export default function TicketDetailsPage() {
   const [resolveOpen, setResolveOpen] = useState(false)
   const [resolutionSummary, setResolutionSummary] = useState('')
   const [resolutionCode, setResolutionCode] = useState('FIXED')
+  const [remoteSession, setRemoteSession] = useState(null)
+  const [pendingRemoteAssetId, setPendingRemoteAssetId] = useState('')
+  const [remoteWindowMode, setRemoteWindowMode] = useState('normal')
+  const [lastExpandedMode, setLastExpandedMode] = useState('normal')
+  const [remoteWindowTicketId, setRemoteWindowTicketId] = useState(ticketId)
+
+  if (remoteWindowTicketId !== ticketId) {
+    setRemoteWindowTicketId(ticketId)
+    setRemoteWindowMode('normal')
+    setLastExpandedMode('normal')
+    setRemoteSession(null)
+  }
+
+  useEffect(() => {
+    if (remoteSession?.ticketId !== ticketId || remoteWindowMode !== 'maximized') return undefined
+
+    function handleRemoteEscape(event) {
+      if (event.key !== 'Escape') return
+      event.preventDefault()
+      event.stopPropagation()
+      setRemoteWindowMode('normal')
+      setLastExpandedMode('normal')
+    }
+
+    document.addEventListener('keydown', handleRemoteEscape)
+    return () => document.removeEventListener('keydown', handleRemoteEscape)
+  }, [remoteSession?.ticketId, remoteWindowMode, ticketId])
 
   const ticketQuery = useQuery({
     queryKey: ticketKeys.detail(ticketId),
@@ -123,6 +157,33 @@ export default function TicketDetailsPage() {
       showToast(err?.message || 'Unable to update ticket.', { tone: 'danger' })
     },
   })
+
+  const remoteSessionMutation = useMutation({
+    mutationFn: (assetId) => startRemoteSupportSession(ticketId, assetId),
+    onMutate: (assetId) => {
+      setPendingRemoteAssetId(assetId || '')
+      return { ticketId }
+    },
+    onSuccess: (session, _assetId, context) => {
+      setRemoteWindowMode('normal')
+      setLastExpandedMode('normal')
+      setRemoteSession({ ...session, ticketId: context.ticketId })
+    },
+    onError: (err) => {
+      showToast(err?.message || 'Unable to start remote support session.', {
+        tone: 'danger',
+      })
+    },
+    onSettled: () => {
+      setPendingRemoteAssetId('')
+    },
+  })
+
+  function closeRemoteSession() {
+    setRemoteSession(null)
+    setRemoteWindowMode('normal')
+    setLastExpandedMode('normal')
+  }
 
   function handlePostReply(e) {
     e.preventDefault()
@@ -514,12 +575,27 @@ export default function TicketDetailsPage() {
                     {asset.model || asset.category}
                   </div>
                   {isStaffOrAdmin && asset.assetId ? (
-                    <Link
-                      to={`${basePath}/assets/${asset.assetId}`}
-                      className="mt-2 text-[11px] font-medium text-zinc-900 no-underline hover:underline inline-flex items-center gap-1"
-                    >
-                      Inspect Asset Record <ArrowUpRight className="w-3 h-3" />
-                    </Link>
+                    <div className="mt-2 flex items-center gap-2.5 flex-wrap">
+                      <Link
+                        to={`${basePath}/assets/${asset.assetId}`}
+                        className="text-[11px] font-medium text-zinc-900 no-underline hover:underline inline-flex items-center gap-1"
+                      >
+                        Inspect Asset Record <ArrowUpRight className="w-3 h-3" />
+                      </Link>
+                      {!['CLOSED', 'CANCELLED'].includes(ticket.status) ? (
+                        <button
+                          type="button"
+                          disabled={remoteSessionMutation.isPending}
+                          onClick={() => remoteSessionMutation.mutate(asset.assetId)}
+                          className="text-[11px] font-medium text-zinc-900 hover:bg-zinc-100 bg-white border border-zinc-200 px-2 py-0.5 rounded-md inline-flex items-center gap-1 disabled:opacity-60"
+                        >
+                          <Monitor className="w-3 h-3" />
+                          {remoteSessionMutation.isPending && pendingRemoteAssetId === asset.assetId
+                            ? 'Connecting…'
+                            : 'Remote Support'}
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
               ))}
@@ -527,6 +603,113 @@ export default function TicketDetailsPage() {
           ) : null}
         </div>
       </div>
+      {remoteSession?.ticketId === ticketId && isStaffOrAdmin ? (
+        <div
+          className={remoteWindowMode === 'minimized'
+            ? 'fixed bottom-4 right-4 z-50 w-auto max-w-[calc(100vw-2rem)]'
+            : remoteWindowMode === 'maximized'
+              ? 'fixed inset-0 z-50 flex items-center justify-center bg-zinc-950 p-0'
+              : 'fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/60 p-3 sm:p-4'}
+          role="dialog"
+          aria-modal={remoteWindowMode !== 'minimized'}
+          aria-label={`Remote support for ${remoteSession.assetTag}`}
+        >
+          <div className={`flex flex-col bg-white overflow-hidden ${remoteWindowMode === 'minimized'
+            ? 'w-80 max-w-full rounded-xl border border-zinc-200 shadow-xl'
+            : remoteWindowMode === 'maximized'
+              ? 'w-full h-full max-w-none rounded-none border-0 shadow-none'
+              : 'w-full max-w-7xl h-[88vh] rounded-xl border border-zinc-200 shadow-2xl'}`}>
+            <div className={`flex shrink-0 items-center justify-between gap-3 bg-zinc-50 ${remoteWindowMode === 'minimized'
+              ? 'px-3 py-2'
+              : 'px-4 py-2.5 border-b border-zinc-200'}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  {remoteWindowMode === 'minimized'
+                    ? <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true" />
+                    : <Monitor className="w-4 h-4 text-zinc-900 shrink-0" />}
+                  <span className="text-xs font-semibold text-zinc-950 truncate" title={remoteSession.assetTag}>
+                    {remoteWindowMode === 'minimized' ? 'Remote' : 'Remote Support'} &mdash;{' '}
+                    <span className="font-mono">{remoteSession.assetTag}</span>
+                  </span>
+                  <span className={`text-[11px] text-zinc-500 truncate ${remoteWindowMode === 'minimized' ? 'hidden' : 'hidden sm:inline'}`}>
+                    ({remoteSession.model})
+                  </span>
+                </div>
+                <p className={`text-[11px] text-zinc-500 mt-0.5 ${remoteWindowMode === 'minimized' ? 'hidden' : ''}`}>
+                  The end user must approve the desktop consent prompt before screen control starts.
+                </p>
+              </div>
+              <div className={`flex items-center shrink-0 ${remoteWindowMode === 'minimized' ? 'gap-1' : 'gap-2'}`}>
+                <a
+                  href={remoteSession.url}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className={`px-2.5 py-1 text-[11px] font-medium bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-950 rounded-lg items-center gap-1 no-underline ${remoteWindowMode === 'minimized' ? 'hidden' : 'inline-flex'}`}
+                >
+                  Open in tab <ExternalLink className="w-3 h-3" />
+                </a>
+                <button
+                  type="button"
+                  aria-label={remoteWindowMode === 'minimized' ? 'Restore remote support' : 'Minimize remote support'}
+                  title={remoteWindowMode === 'minimized' ? 'Restore remote support' : 'Minimize remote support'}
+                  onClick={() => {
+                    if (remoteWindowMode === 'minimized') {
+                      setRemoteWindowMode(lastExpandedMode)
+                    } else {
+                      setLastExpandedMode(remoteWindowMode)
+                      setRemoteWindowMode('minimized')
+                    }
+                  }}
+                  className="p-1.5 bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-950 rounded-lg inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
+                >
+                  {remoteWindowMode === 'minimized'
+                    ? <Minimize2 className="w-3 h-3" />
+                    : <Minus className="w-3 h-3" />}
+                </button>
+                {remoteWindowMode !== 'minimized' || lastExpandedMode !== 'maximized' ? (
+                  <button
+                    type="button"
+                    aria-label={remoteWindowMode === 'maximized' ? 'Restore remote support' : 'Maximize remote support'}
+                    title={remoteWindowMode === 'maximized' ? 'Restore remote support' : 'Maximize remote support'}
+                    onClick={() => setRemoteWindowMode(remoteWindowMode === 'maximized' ? 'normal' : 'maximized')}
+                    className="p-1.5 bg-white border border-zinc-200 hover:bg-zinc-100 text-zinc-950 rounded-lg inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-500"
+                  >
+                    {remoteWindowMode === 'maximized'
+                      ? <Minimize2 className="w-3 h-3" />
+                      : <Maximize2 className="w-3 h-3" />}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  aria-label="Close Session"
+                  title="Close Session"
+                  onClick={closeRemoteSession}
+                  className="px-2.5 py-1 text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg inline-flex items-center gap-1"
+                >
+                  <X className="w-3 h-3" />
+                  {remoteWindowMode !== 'minimized' ? 'Close Session' : null}
+                </button>
+              </div>
+            </div>
+            {/* Keep this wrapper and iframe in place so window controls preserve the live session. */}
+            <div
+              className={remoteWindowMode === 'minimized'
+                ? 'h-0 w-0 overflow-hidden opacity-0 pointer-events-none'
+                : 'flex-1 min-h-0 bg-zinc-950'}
+              aria-hidden={remoteWindowMode === 'minimized'}
+              inert={remoteWindowMode === 'minimized'}
+            >
+              <iframe
+                src={remoteSession.url}
+                title={`Remote support session for ${remoteSession.assetTag}`}
+                className="w-full h-full border-0 bg-zinc-950"
+                allow="clipboard-read; clipboard-write; fullscreen"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }

@@ -35,7 +35,7 @@ export async function directory(req, res) {
   const [users, departments, grants, activeAssignments, openTickets] =
     await Promise.all([
       User.find({ organization: orgId })
-        .select("displayName email role accountStatus department title location avatarUrl")
+        .select("displayName email role accountStatus department title location avatarUrl phone employeeNumber mustChangePassword")
         .sort({ displayName: 1, _id: 1 })
         .lean(),
       Department.find({ organization: orgId, isActive: true })
@@ -54,7 +54,9 @@ export async function directory(req, res) {
             status: { $nin: ["RESOLVED", "CLOSED", "CANCELLED", "REJECTED"] },
           },
         },
-        { $group: { _id: "$requester", count: { $sum: 1 } } },
+        { $project: { participants: { $setDifference: [{ $setUnion: [["$requester"], ["$assignee"]] }, [null]] } } },
+        { $unwind: "$participants" },
+        { $group: { _id: "$participants", count: { $sum: 1 } } },
       ]),
     ]);
 
@@ -80,6 +82,9 @@ export async function directory(req, res) {
       id,
       displayName: u.displayName || u.email,
       email: u.email,
+      phone: u.phone || null,
+      employeeNumber: u.employeeNumber || null,
+      mustChangePassword: Boolean(u.mustChangePassword),
       avatarUrl: u.avatarUrl || null,
       role: u.role,
       status: u.accountStatus || "ACTIVE",

@@ -16,6 +16,7 @@ import auditRoutes from "./modules/audit/audit.routes.js";
 import { AppError } from "./shared/errors/app-error.js";
 import catalogRoutes from "./modules/catalog/catalog.routes.js";
 import adminRoutes from "./modules/admin/admin.routes.js";
+import adminUsersRoutes from "./modules/users/adminUsers.routes.js";
 import profileRoutes, { AVATARS_DIR } from "./modules/users/profile.routes.js";
 
 const app = express();
@@ -65,6 +66,7 @@ app.get("/api/v1/health", (req, res) => {
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/admin/access-grants", accessRoutes);
+app.use("/api/v1/admin/users", adminUsersRoutes);
 app.use("/api/v1/admin", adminRoutes);
 app.use("/api/v1/catalog", catalogRoutes);
 app.use("/api/v1/tickets", ticketRoutes);

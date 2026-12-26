@@ -164,6 +164,10 @@ export const reportKeys = Object.freeze({
 
 export const adminKeys = Object.freeze({
   all: ['admin'],
+  directory: () => ['admin', 'directory'],
+  employee: (userId) => ['admin', 'employees', id(userId, 'userId')],
+  employeeTab: (userId, tab, filters) => ['admin', 'employees', id(userId, 'userId'), tab, filtersKey(filters)],
+  record: (kind, recordId) => ['admin', 'records', kind, id(recordId, 'recordId')],
   overview: () => ['admin', 'overview'],
   accessGrants: () => ['admin', 'access-grants'],
   audits: () => ['admin', 'audit'],

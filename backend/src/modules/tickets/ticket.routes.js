@@ -14,6 +14,7 @@ import {
   events,
   list,
   queue,
+  startRemoteSession,
 } from "./ticket.controller.js";
 import { upload, list as attachments } from "../attachments/attachment.routes.js";
 import { reroute, history as approvalHistory } from "../approvals/approvals.controller.js";
@@ -35,6 +36,7 @@ router.post("/", csrfProtection, asyncHandler(create));
 router.get("/", asyncHandler(list));
 router.use("/:ticketId/service-level", serviceLevelsRoutes);
 router.get("/:ticketId", asyncHandler(detail));
+router.post("/:ticketId/remote-session", csrfProtection, asyncHandler(startRemoteSession));
 router.post("/:ticketId/approval-reroutes", csrfProtection, asyncHandler(reroute));
 router.get("/:ticketId/approvals", asyncHandler(approvalHistory));
 router.patch("/:ticketId", csrfProtection, command("patch"));

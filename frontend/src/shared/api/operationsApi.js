@@ -65,6 +65,28 @@ export async function fetchDirectory({ signal } = {}) {
   return httpClient.get('/admin/access-grants/directory', { signal })
 }
 
+export async function fetchEmployee(userId, { signal } = {}) {
+  return httpClient.get(`/admin/users/${encodeURIComponent(userId)}`, { signal })
+}
+
+export async function fetchEmployeeTab(userId, tab, query = {}, { signal } = {}) {
+  const endpoints = { tickets: 'tickets', assets: 'assets', activity: 'activity' }
+  if (!Object.hasOwn(endpoints, tab)) throw new TypeError('Unsupported employee tab.')
+  return httpClient.get(`/admin/users/${encodeURIComponent(userId)}/${endpoints[tab]}`, { query, signal })
+}
+
+export async function fetchEmployeeRecord(kind, recordId, { signal } = {}) {
+  return httpClient.get(`/admin/records/${encodeURIComponent(kind)}/${encodeURIComponent(recordId)}`, { signal })
+}
+
+export async function updateEmployee(userId, payload) {
+  return httpClient.patch(`/admin/users/${encodeURIComponent(userId)}`, { body: payload })
+}
+
+export async function resetEmployeePassword(userId, payload) {
+  return httpClient.post(`/admin/users/${encodeURIComponent(userId)}/reset-password`, { body: payload })
+}
+
 /* Administrator Governance */
 export async function fetchAdminOverview({ signal } = {}) {
   const data = await httpClient.get('/admin/overview', { signal })

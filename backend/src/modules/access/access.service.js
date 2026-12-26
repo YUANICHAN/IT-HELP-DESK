@@ -199,8 +199,8 @@ async function populatedGrant(organizationId, grantId) {
     .lean();
 }
 
-export async function listAccessGrants(organizationId) {
-  const grants = await AccessGrant.find({ organization: organizationId })
+export async function listAccessGrants(organizationId, userId) {
+  const grants = await AccessGrant.find({ organization: organizationId, ...(userId ? { user: userId } : {}) })
     .select("+scopeKey")
     .populate({
       path: "user",

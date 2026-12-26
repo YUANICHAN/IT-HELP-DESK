@@ -73,3 +73,9 @@ export async function runTicketCommand(ticketId, action, payload) {
     body: payload,
   })
 }
+
+export async function startRemoteSupportSession(ticketId, assetId) {
+  return httpClient.post(`/tickets/${encodeURIComponent(ticketId)}/remote-session`, {
+    body: { ...(assetId ? { assetId } : {}) },
+  })
+}

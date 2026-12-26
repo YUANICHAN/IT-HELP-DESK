@@ -85,7 +85,8 @@ export default function AuthLayout() {
           account, a password reset, or access to this workspace.
         </p>
         <p className="auth-dialog-note">
-          Have your work email ready so your administrator can verify your account.
+          For a forgotten password, ask your administrator to set a temporary password.
+          You will choose a new password when you sign in.
         </p>
         <button
           className="auth-dialog-done"

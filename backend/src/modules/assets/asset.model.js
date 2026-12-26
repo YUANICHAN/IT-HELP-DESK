@@ -100,10 +100,17 @@ const schema = new Schema({
     type: Number,
     default: 0
   },
-  repairTicket: {
+    repairTicket: {
     type: Schema.Types.ObjectId,
     ref: "Ticket",
     default: null
+  },
+  meshNodeId: {
+    type: String,
+    default: null,
+    maxlength: 200,
+    trim: true,
+    set: v => (typeof v === "string" ? v.trim() || null : v)
   }
 }, {
   strict: "throw",

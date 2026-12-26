@@ -177,11 +177,9 @@ describe('application routes', () => {
 
   it.each([
     '/admin/tickets',
-    '/admin/tickets/sample-id',
     '/admin/my-tickets',
     '/admin/submit-request',
     '/admin/assets',
-    '/admin/assets/sample-tag',
     '/admin/assigned-assets',
     '/admin/asset-transfers',
     '/admin/maintenance',
@@ -276,6 +274,25 @@ describe('application routes', () => {
       expect(operationalRequestMade).toBe(false)
     },
   )
+
+  it.each([
+    ['tickets', 'TCK-0001'],
+    ['assets', 'AST-0001'],
+  ])('renders read-only administrator %s records without operational requests', async (kind, reference) => {
+    let operationalRequestMade = false
+    server.use(
+      http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: authFixture({ user: { role: 'ADMINISTRATOR' } }) })),
+      http.get(`*/api/v1/admin/records/${kind}/record-1`, () => HttpResponse.json({ data: { record: {
+        id: 'record-1', reference, assetTag: reference, title: 'Administrative record', status: kind === 'tickets' ? 'OPEN' : 'ASSIGNED',
+      } } })),
+      http.get('*/api/v1/tickets/*', () => { operationalRequestMade = true; return HttpResponse.json({ data: {} }) }),
+      http.get('*/api/v1/assets/*', () => { operationalRequestMade = true; return HttpResponse.json({ data: {} }) }),
+    )
+    renderWithProviders(<AppRoutes />, { route: `/admin/${kind}/record-1` })
+    expect(await screen.findByRole('heading', { name: reference })).toBeInTheDocument()
+    expect(operationalRequestMade).toBe(false)
+    expect(screen.queryByRole('button', { name: /resolve|assign|transfer/i })).not.toBeInTheDocument()
+  })
 
   it.each([
     '/technician/employees',

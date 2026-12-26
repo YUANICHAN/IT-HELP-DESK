@@ -1,0 +1,263 @@
+/* Keep the full-screen treatment local to sign in. */
+.auth-shell:has(.deskcore-sign-in) .auth-main {
+  padding: 0;
+}
+
+.auth-shell:has(.deskcore-sign-in) .auth-main-header,
+.auth-shell:has(.deskcore-sign-in) .auth-main-footer {
+  display: none;
+}
+
+.auth-shell:has(.deskcore-sign-in) .auth-outlet {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.deskcore-sign-in {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 32px 20px;
+  background: var(--color-primary, #18181b);
+  color: var(--color-text, #09090b);
+}
+
+.sign-in-background {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: grayscale(1);
+}
+
+.deskcore-sign-in::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(145deg, rgb(24 24 27 / 16%), rgb(24 24 27 / 44%));
+  content: '';
+}
+
+.sign-in-card {
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 40px 24px;
+  border: 1px solid rgb(255 255 255 / 65%);
+  border-radius: 20px;
+  background: rgb(250 250 250 / 76%);
+  box-shadow: 0 24px 80px -16px rgb(9 9 11 / 30%), inset 0 1px 0 rgb(255 255 255 / 70%);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  backdrop-filter: blur(24px) saturate(1.2);
+}
+
+.sign-in-heading {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.sign-in-logo {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 55%);
+  box-shadow: 0 2px 8px rgb(9 9 11 / 3%);
+  overflow: hidden;
+}
+
+.sign-in-logo img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 216px;
+  height: 216px;
+  max-width: none;
+  transform: translate(-50%, -50%);
+  /* Render the existing mark as ink so its white canvas does not cover the glass. */
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='ink' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.035 0 0 0 0 0.035 0 0 0 0 0.043 -0.5 -0.5 -0.5 0 1.45'/%3E%3C/filter%3E%3C/svg%3E#ink");
+}
+
+.sign-in-heading h1 {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+.deskcore-sign-in :focus-visible {
+  outline: 2px solid var(--color-primary, #18181b);
+  outline-offset: 4px;
+}
+
+.deskcore-sign-in-form {
+  display: grid;
+  gap: 20px;
+}
+
+.deskcore-sign-in-form div:has(> label) {
+  display: block;
+}
+
+.deskcore-sign-in-form label {
+  display: block;
+  margin-bottom: 8px;
+  color: #3f3f46;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.deskcore-sign-in-form label > [aria-hidden] {
+  display: none;
+}
+
+.deskcore-sign-in-form input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid rgb(82 82 91 / 20%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 48%);
+  color: #18181b;
+  font-size: 16px;
+  line-height: 22px;
+  box-shadow: 0 1px 2px rgb(9 9 11 / 2%);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.deskcore-sign-in-form input::placeholder {
+  color: #71717a;
+  font-size: 14px;
+}
+
+.deskcore-sign-in-form input:hover:not(:focus) {
+  border-color: rgb(82 82 91 / 40%);
+}
+
+.deskcore-sign-in-form input:focus {
+  border-color: var(--color-primary, #18181b);
+  outline: none;
+  background: rgb(255 255 255 / 72%);
+  box-shadow: 0 0 0 3px rgb(24 24 27 / 10%);
+}
+
+.deskcore-sign-in-form input[name='password'] {
+  padding-right: 64px;
+}
+
+.deskcore-sign-in-form .sign-in-password-toggle {
+  position: absolute;
+  top: 30px;
+  right: 4px;
+  min-width: 52px;
+  min-height: 44px;
+  border-radius: 7px;
+  color: #52525b;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.sign-in-password-toggle:hover {
+  color: #18181b;
+  background: rgb(255 255 255 / 40%);
+}
+
+.deskcore-sign-in-form button[type='submit'] {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  border: 1px solid var(--color-primary, #18181b);
+  border-radius: 10px;
+  background: var(--color-primary, #18181b);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  box-shadow: 0 2px 4px rgb(9 15 20 / 10%);
+}
+
+.deskcore-sign-in-form button[type='submit']:enabled:hover {
+  border-color: var(--color-primary-hover, #27272a);
+  background: var(--color-primary-hover, #27272a);
+}
+
+.sign-in-notice,
+.deskcore-sign-in-form > [role='alert'] {
+  padding: 12px 14px;
+  border: 1px solid rgb(82 82 91 / 20%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 60%);
+  color: #3f3f46;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sign-in-notice {
+  margin-bottom: 20px;
+}
+
+.deskcore-sign-in [role='alert'] {
+  color: #9f1239;
+}
+
+.deskcore-sign-in-form input[aria-invalid='true'] {
+  border-color: #be123c;
+}
+
+.deskcore-sign-in-form input[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px rgb(190 18 60 / 12%);
+}
+
+.deskcore-sign-in-form div > [role='alert'] {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.sign-in-help {
+  display: block;
+  min-height: 44px;
+  margin: 16px auto 0;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: #52525b;
+  font-size: 12px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.sign-in-help:hover {
+  color: #18181b;
+  text-decoration: underline;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sign-in-card {
+    background: rgb(250 250 249 / 96%);
+  }
+}
+
+@media (max-width: 480px) {
+  .deskcore-sign-in {
+    padding: 24px 16px;
+  }
+
+  .sign-in-card {
+    padding: 28px 24px 20px;
+    border-radius: 20px;
+  }
+
+  .sign-in-heading {
+    gap: 20px;
+    margin-bottom: 28px;
+  }
+}

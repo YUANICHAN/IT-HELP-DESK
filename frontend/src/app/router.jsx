@@ -34,6 +34,8 @@ import AssetTransfersPage from '../pages/AssetTransfersPage.jsx'
 import MaintenanceRecordsPage from '../pages/MaintenanceRecordsPage.jsx'
 
 import EmployeesPage from '../pages/EmployeesPage.jsx'
+import EmployeeDetailPage from '../pages/EmployeeDetailPage.jsx'
+import EmployeeRecordPage from '../pages/EmployeeRecordPage.jsx'
 import ReportsPage from '../pages/ReportsPage.jsx'
 import NotificationsPage from '../pages/NotificationsPage.jsx'
 import EmployeeOverviewPage from '../pages/employee/EmployeeOverviewPage.jsx'
@@ -147,6 +149,9 @@ export function AppRoutes() {
                 <Route path="audit-logs" element={<AdminAuditLogsPage />} />
                 <Route path="settings" element={<SecurityPage />} />
                 <Route path="employees" element={<EmployeesPage />} />
+                <Route path="employees/:id" element={<EmployeeDetailPage />} />
+                <Route path="tickets/:recordId" element={<EmployeeRecordPage kind="tickets" />} />
+                <Route path="assets/:recordId" element={<EmployeeRecordPage kind="assets" />} />
                 <Route path="notifications" element={<NotificationsPage />} />
                 <Route path="*" element={<Navigate to="/admin/overview" replace />} />
               </Route>

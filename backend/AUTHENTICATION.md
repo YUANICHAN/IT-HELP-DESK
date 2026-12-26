@@ -69,3 +69,24 @@ MONGODB_URI=mongodb://127.0.0.1:27017/it_help_desk?replicaSet=rs0
 
 The in-memory login limiter is suitable for this single-process foundation. A
 shared limiter such as Redis is required before running multiple API instances.
+
+## Administrator-assisted account recovery
+
+In **Admin → Employees & Departments**, administrators can edit a user's name,
+email, department, employee number, and phone, or reset an active user's password.
+The sign-in page's **Forgot password?** link explains this recovery process.
+
+- `PATCH /api/v1/admin/users/:userId` accepts `displayName`, `email`,
+  `departmentId`, and optional `employeeNumber` and `phone` fields.
+- `POST /api/v1/admin/users/:userId/reset-password` accepts `temporaryPassword`
+  and the acting administrator's `administratorPassword`.
+
+Both endpoints require an active administrator with a completed password change,
+a valid session, CSRF protection, and organization-scoped target users.
+Changing an email or department revokes the user's sessions. A password reset
+also revokes every session and requires a new password at the next sign-in.
+Passwords are never returned in responses or recorded in audit events. User
+updates and password resets commit with their required audit events in a MongoDB
+transaction. Administrators change their own passwords through Account & Security.
+Reset authorization attempts use a per-administrator in-memory limiter; use a
+shared limiter before running multiple API instances.

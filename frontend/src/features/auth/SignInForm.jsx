@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { Eye, EyeOff } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import Button from '../../shared/components/Button.jsx'
 import Input from '../../shared/components/Input.jsx'
@@ -65,7 +64,7 @@ export default function SignInForm({ onSuccess }) {
   return (
     <form
       aria-describedby={formError ? 'sign-in-form-error' : undefined}
-      className="deskcore-sign-in-form grid gap-4"
+      className="deskcore-sign-in-form"
       noValidate
       onSubmit={handleSubmit(submit)}
     >
@@ -75,6 +74,7 @@ export default function SignInForm({ onSuccess }) {
         inputMode="email"
         label="Email address"
         maxLength={320}
+        placeholder="name@company.com"
         required
         type="email"
         {...register('email', {
@@ -94,6 +94,7 @@ export default function SignInForm({ onSuccess }) {
           error={errors.password?.message}
           label="Password"
           maxLength={1024}
+          placeholder="Enter your password"
           required
           type={showPassword ? 'text' : 'password'}
           {...register('password', {
@@ -109,20 +110,15 @@ export default function SignInForm({ onSuccess }) {
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
           onClick={() => setShowPassword((visible) => !visible)}
-          className="absolute top-5 right-0.5 flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-zinc-400 transition-colors hover:text-zinc-900"
+          className="sign-in-password-toggle"
         >
-          {showPassword ? (
-            <EyeOff className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Eye className="h-4 w-4" aria-hidden="true" />
-          )}
+          {showPassword ? 'Hide' : 'Show'}
         </button>
       </div>
 
       <FormError id="sign-in-form-error" message={formError} />
 
       <Button
-        className="w-full rounded-lg bg-zinc-900 py-2 text-xs font-medium text-white transition-colors hover:bg-zinc-800"
         disabled={isThrottled}
         pending={mutation.isPending}
         pendingLabel="Signing in…"

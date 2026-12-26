@@ -1,4 +1,5 @@
 import { runTicketCommand, listWorklogs } from "./ticketOperations.service.js";
+import { createRemoteSupportSession } from "./remoteSupport.service.js";
 import { validateTicketCommand } from "./ticketOperations.validation.js";
 import { requestClientMetadata } from "../auth/session.service.js";
 import { requireIdempotencyKey } from "../../shared/database/idempotency.js";
@@ -87,4 +88,13 @@ export const command = action => async (req, res) => {
 };
 export async function worklogs(req, res) {
   res.json({ data: await listWorklogs(req.auth, req.params.ticketId, validateTimelineQuery(req.query)) });
+}
+
+export async function startRemoteSession(req, res) {
+  const result = await createRemoteSupportSession({
+    authentication: authentication(req),
+    ticketId: req.params.ticketId,
+    assetId: req.body?.assetId,
+  });
+  res.status(200).json({ data: result });
 }
