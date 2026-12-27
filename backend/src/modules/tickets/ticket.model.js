@@ -108,6 +108,8 @@ const ticketSchema = new Schema(
     followUpOf: { type: Schema.Types.ObjectId, ref: "Ticket", immutable: true, default: null },
     assetSnapshots: { type: [Schema.Types.Mixed], default: () => [], immutable: true },
     firstResponseAt: { type: Date, default: undefined },
+    acknowledgedAt: { type: Date, default: null },
+    acknowledgedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     resolution: { type: resolutionSchema, default: undefined },
     closedAt: { type: Date, default: undefined },
     closedBy: { type: Schema.Types.ObjectId, ref: "User", default: undefined },
@@ -125,6 +127,11 @@ const ticketSchema = new Schema(
     },
   },
   { strict: "throw", timestamps: true, versionKey: false },
+);
+
+ticketSchema.index(
+  { organization: 1, urgency: 1, acknowledgedAt: 1, assignee: 1, submittedAt: 1 },
+  { name: "ticket_critical_alert_queue" },
 );
 
 ticketSchema.index(

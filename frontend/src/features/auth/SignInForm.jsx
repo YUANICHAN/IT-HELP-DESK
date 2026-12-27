@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
+import { Eye, EyeOff } from 'lucide-react'
 import Button from '../../shared/components/Button.jsx'
 import Input from '../../shared/components/Input.jsx'
 import FormError from '../../shared/feedback/FormError.jsx'
@@ -74,7 +75,7 @@ export default function SignInForm({ onSuccess }) {
         inputMode="email"
         label="Email address"
         maxLength={320}
-        placeholder="name@company.com"
+        placeholder="Enter your email"
         required
         type="email"
         {...register('email', {
@@ -109,10 +110,11 @@ export default function SignInForm({ onSuccess }) {
           type="button"
           aria-label={showPassword ? 'Hide password' : 'Show password'}
           aria-pressed={showPassword}
+          title={showPassword ? 'Hide password' : 'Show password'}
           onClick={() => setShowPassword((visible) => !visible)}
           className="sign-in-password-toggle"
         >
-          {showPassword ? 'Hide' : 'Show'}
+          {showPassword ? <EyeOff className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" /> : <Eye className="h-[18px] w-[18px]" strokeWidth={1.75} aria-hidden="true" />}
         </button>
       </div>
 

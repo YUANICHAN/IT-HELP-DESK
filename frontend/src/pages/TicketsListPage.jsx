@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react'
@@ -7,6 +7,25 @@ import { fetchQueue, fetchTickets } from '../shared/api/ticketsApi.js'
 import { ticketKeys } from '../shared/api/queryKeys.js'
 import { ROLES, getRoleBasePath, normalizeRole } from '../shared/config/navigation.js'
 import { PriorityBadge, TicketStatusBadge } from '../shared/components/ItsmBadges.jsx'
+import { createdDateFilters, manilaDateKey, TICKET_TIME_ZONE } from '../shared/utils/ticketDates.js'
+
+const dateFormatter = new Intl.DateTimeFormat('en-PH', {
+  timeZone: TICKET_TIME_ZONE, year: 'numeric', month: 'short', day: '2-digit',
+})
+const timeFormatter = new Intl.DateTimeFormat('en-PH', {
+  timeZone: TICKET_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: true,
+})
+
+function TicketTimestamp({ value }) {
+  const date = value ? new Date(value) : null
+  if (!date || Number.isNaN(date.getTime())) return <span aria-label="Date not recorded">—</span>
+  return (
+    <time dateTime={date.toISOString()} title={`${dateFormatter.format(date)} ${timeFormatter.format(date)} · Asia/Manila`}>
+      <span className="block">{dateFormatter.format(date)}</span>
+      <span className="block text-[11px] text-zinc-400">{timeFormatter.format(date)}</span>
+    </time>
+  )
+}
 
 const TICKET_STATUS_OPTIONS = [
   { value: '', label: 'Status: All' },
@@ -77,19 +96,46 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
   const [statusFilter, setStatusFilter] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
   const [sortBy, setSortBy] = useState('-updatedAt')
+  const [dateFilter, setDateFilter] = useState('ALL')
+  const [startDate, setStartDate] = useState('')
+  const [endDate, setEndDate] = useState('')
+  const [today, setToday] = useState(() => manilaDateKey())
   const [page, setPage] = useState(1)
 
+  useEffect(() => {
+    if (dateFilter !== 'TODAY') return undefined
+    function syncToday() {
+      const nextDay = manilaDateKey()
+      if (nextDay !== today) {
+        setToday(nextDay)
+        setPage(1)
+      }
+    }
+    const midnight = new Date(createdDateFilters('TODAY', '', '', today).filters.to).getTime() + 1
+    const timer = window.setTimeout(syncToday, Math.max(1, midnight - Date.now()))
+    window.addEventListener('focus', syncToday)
+    document.addEventListener('visibilitychange', syncToday)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', syncToday)
+      document.removeEventListener('visibilitychange', syncToday)
+    }
+  }, [dateFilter, today])
+
+  const { filters: dateBounds, error: dateError } = createdDateFilters(dateFilter, startDate, endDate, today)
   const trimmedSearch = search.trim()
   const queryFilters = {
     ...(statusFilter ? { status: statusFilter } : {}),
     ...(typeFilter ? { type: typeFilter } : {}),
     ...(trimmedSearch.length >= 2 ? { search: trimmedSearch } : {}),
+    ...dateBounds,
     sort: sortBy,
     page,
     limit: 25,
   }
 
   const { data, isLoading, error } = useQuery({
+    enabled: !dateError,
     queryKey: onlyAssignedToMe
       ? ticketKeys.queue(queryFilters)
       : ticketKeys.list(queryFilters),
@@ -99,8 +145,8 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
         : fetchTickets(queryFilters, { signal }),
   })
 
-  const tickets = data?.tickets ?? []
-  const pagination = data?.pagination ?? { page: 1, totalPages: 1, total: 0 }
+  const tickets = dateError ? [] : data?.tickets ?? []
+  const pagination = (!dateError && data?.pagination) || { page: 1, totalPages: 1, total: 0 }
 
   const pageTitle = onlyAssignedToMe
     ? 'My Assigned Queue'
@@ -113,6 +159,9 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
     setStatusFilter('')
     setTypeFilter('')
     setSortBy('-updatedAt')
+    setDateFilter('ALL')
+    setStartDate('')
+    setEndDate('')
     setPage(1)
   }
 
@@ -123,7 +172,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
         <div>
           <h1 className="font-semibold text-zinc-950 tracking-tight text-base">{pageTitle}</h1>
           <p className="text-xs text-zinc-500 mt-0.5">
-            {isLoading
+            {dateError ? 'Choose a valid created date range.' : isLoading
               ? 'Loading service tickets…'
               : `Showing ${tickets.length} of ${pagination.total} ticket(s).`}
           </p>
@@ -157,6 +206,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
           </div>
 
           <select
+            aria-label="Ticket status"
             value={statusFilter}
             onChange={(e) => {
               setStatusFilter(e.target.value)
@@ -172,6 +222,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
           </select>
 
           <select
+            aria-label="Ticket type"
             value={typeFilter}
             onChange={(e) => {
               setTypeFilter(e.target.value)
@@ -185,6 +236,7 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
           </select>
 
           <select
+            aria-label="Sort tickets"
             value={sortBy}
             onChange={(e) => {
               setSortBy(e.target.value)
@@ -198,6 +250,51 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
             <option value="-reference">Sort: Reference</option>
           </select>
         </div>
+        <div className="mt-3 flex flex-wrap items-end gap-2.5 border-t border-zinc-100 pt-3">
+          <label className="flex min-w-40 flex-col gap-1 text-[11px] font-medium text-zinc-500">
+            Created date
+            <select
+              aria-label="Created date filter"
+              value={dateFilter}
+              onChange={(event) => {
+                const next = event.target.value
+                const currentDay = manilaDateKey()
+                setDateFilter(next)
+                setToday(currentDay)
+                if (next === 'RANGE') {
+                  setStartDate(startDate || currentDay)
+                  setEndDate(endDate || currentDay)
+                }
+                setPage(1)
+              }}
+              className="h-8 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-950"
+            >
+              <option value="ALL">All Dates</option>
+              <option value="TODAY">Today</option>
+              <option value="RANGE">Date Range</option>
+            </select>
+          </label>
+          {dateFilter === 'RANGE' ? (
+            <>
+              <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-500">
+                From
+                <input type="date" aria-label="Created from date" value={startDate} max={endDate || undefined}
+                  aria-invalid={Boolean(dateError)} aria-describedby={dateError ? 'ticket-date-error' : undefined}
+                  onChange={(event) => { setStartDate(event.target.value); setPage(1) }}
+                  className="h-8 min-w-0 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-950" />
+              </label>
+              <label className="flex flex-col gap-1 text-[11px] font-medium text-zinc-500">
+                To
+                <input type="date" aria-label="Created to date" value={endDate} min={startDate || undefined}
+                  aria-invalid={Boolean(dateError)} aria-describedby={dateError ? 'ticket-date-error' : undefined}
+                  onChange={(event) => { setEndDate(event.target.value); setPage(1) }}
+                  className="h-8 min-w-0 rounded-lg border border-zinc-200 bg-white px-2.5 text-xs text-zinc-950" />
+              </label>
+            </>
+          ) : null}
+          <p className="pb-1.5 text-[11px] text-zinc-500">Dates and times use Asia/Manila.</p>
+        </div>
+        {dateError ? <p id="ticket-date-error" role="alert" className="mt-2 text-xs text-rose-700">{dateError}</p> : null}
       </div>
 
       {error ? (
@@ -220,21 +317,22 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                 <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Priority</th>
                 <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Assignee</th>
                 <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Status</th>
+                <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Created</th>
                 <th className="py-2.5 px-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500">Last Updated</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 text-xs">
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center text-zinc-500">
+                  <td colSpan={10} className="py-10 text-center text-zinc-500">
                     Loading tickets…
                   </td>
                 </tr>
               ) : tickets.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-10 text-center">
+                  <td colSpan={10} className="py-10 text-center">
                     <div className="text-sm font-medium text-zinc-950">
-                      No matching tickets found
+                      {dateError ? 'Select a valid date range' : 'No matching tickets found'}
                     </div>
                     <p className="text-xs text-zinc-500 mt-1">
                       Adjust your search filters or submit a new support request.
@@ -291,7 +389,10 @@ export default function TicketsListPage({ onlyAssignedToMe = false }) {
                       <TicketStatusBadge status={t.status} />
                     </td>
                     <td className="py-2.5 px-3 text-zinc-500 font-mono tabular-nums whitespace-nowrap">
-                      {t.updatedAt ? new Date(t.updatedAt).toLocaleString() : '—'}
+                      <TicketTimestamp value={t.submittedAt || t.createdAt} />
+                    </td>
+                    <td className="py-2.5 px-3 text-zinc-500 font-mono tabular-nums whitespace-nowrap">
+                      <TicketTimestamp value={t.updatedAt} />
                     </td>
                   </tr>
                 ))

@@ -1,10 +1,40 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../../shared/feedback/useToast.js'
+import { CriticalAlertSchedule, CRITICAL_CHIME_LIMIT, needsCriticalAcknowledgement } from './criticalAlertSchedule.js'
 
-export default function useNotificationAlerts({ userId, query, notifications, onOpen, playCritical }) {
+export default function useNotificationAlerts({ userId, query, notifications, onOpen, playCritical, stopCritical, soundEnabled, soundReady, criticalTickets, desktop }) {
   const { showToast, dismissToast } = useToast()
   const seen = useRef({ userId: null, ids: new Set() })
   const shown = useRef(new Set())
+  const scheduler = useRef(null)
+  const [reminders, setReminders] = useState({ userId: null, progress: {} })
+  const activeTickets = useMemo(() => criticalTickets.filter(needsCriticalAcknowledgement), [criticalTickets])
+  const { enabled: desktopEnabled, notify, closeInactive } = desktop
+
+  useEffect(() => {
+    if (!userId) return undefined
+    if (scheduler.current?.userId !== userId) scheduler.current = { userId, schedule: new CriticalAlertSchedule(userId) }
+    closeInactive(desktopEnabled ? activeTickets.map(ticket => ticket.id) : [])
+    let interval = null
+    function tick() {
+      const progress = scheduler.current.schedule.advance(activeTickets, {
+        enabled: soundEnabled, ready: soundReady, play: playCritical,
+        desktopEnabled, notify,
+      })
+      setReminders({ userId, progress })
+      if (interval != null && Object.values(progress).every(record => record.count >= CRITICAL_CHIME_LIMIT)) {
+        window.clearInterval(interval)
+        interval = null
+      }
+    }
+    const initial = window.setTimeout(tick, 0)
+    if (activeTickets.length && soundEnabled && soundReady) interval = window.setInterval(tick, 1000)
+    return () => {
+      window.clearTimeout(initial)
+      if (interval != null) window.clearInterval(interval)
+      stopCritical()
+    }
+  }, [userId, activeTickets, soundEnabled, soundReady, playCritical, stopCritical, desktopEnabled, notify, closeInactive])
 
   useEffect(() => {
     const toastIds = shown.current
@@ -33,6 +63,7 @@ export default function useNotificationAlerts({ userId, query, notifications, on
       })
       shown.current.add(id)
     }
-    if (alerts.some((notification) => notification.critical)) playCritical()
   }, [userId, query.isSuccess, notifications, showToast, onOpen, playCritical])
+
+  return { activeTickets, progress: reminders.userId === userId ? reminders.progress : {} }
 }

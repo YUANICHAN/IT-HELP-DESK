@@ -43,6 +43,7 @@ export default function Topbar({
   onOpenNotification,
   soundEnabled = false,
   onToggleNotificationSound,
+  desktopAlerts,
   onMarkAllRead,
   onSearch,
 }) {
@@ -62,6 +63,8 @@ export default function Topbar({
 
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [searchError, setSearchError] = useState(false)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [isNotifOpen, setIsNotifOpen] = useState(false)
   const [isAccountOpen, setIsAccountOpen] = useState(false)
@@ -69,6 +72,16 @@ export default function Topbar({
 
   const searchInputRef = useRef(null)
   const containerRef = useRef(null)
+  const searchRequest = useRef({ id: 0, timer: null, controller: null })
+
+  useEffect(() => {
+    const request = searchRequest.current
+    return () => {
+      request.id += 1
+      clearTimeout(request.timer)
+      request.controller?.abort()
+    }
+  }, [])
 
   useEffect(() => {
     function handleKeyDown(e) {
@@ -111,18 +124,29 @@ export default function Topbar({
     }
   }
 
-  async function handleSearchChange(val) {
+  function handleSearchChange(val) {
+    const request = searchRequest.current
+    const id = ++request.id
+    clearTimeout(request.timer)
+    request.controller?.abort()
     setSearchQuery(val)
-    if (!val.trim()) {
-      setSearchResults([])
-      setIsSearchOpen(false)
-      return
-    }
-    setIsSearchOpen(true)
-    if (onSearch) {
-      const results = await onSearch(val.trim())
-      setSearchResults(Array.isArray(results) ? results : [])
-    }
+    setSearchResults([])
+    setSearchError(false)
+    setIsSearchOpen(Boolean(val.trim()))
+    setSearchLoading(Boolean(onSearch && val.trim().length >= 2))
+    if (!onSearch || val.trim().length < 2) return
+    const controller = new AbortController()
+    request.controller = controller
+    request.timer = setTimeout(async () => {
+      try {
+        const results = await onSearch(val.trim(), { signal: controller.signal })
+        if (request.id === id) setSearchResults(Array.isArray(results) ? results : [])
+      } catch {
+        if (request.id === id && !controller.signal.aborted) setSearchError(true)
+      } finally {
+        if (request.id === id) setSearchLoading(false)
+      }
+    }, 250)
   }
 
   const unreadCount = notificationUnreadCount ?? notifications.filter((n) => !n.read).length
@@ -161,7 +185,7 @@ export default function Topbar({
       </div>
 
       {/* Center: Global Search */}
-      {effectiveRole !== ROLES.ADMIN ? (
+      {onSearch ? (
         <div className="relative min-w-0 flex-1 max-w-xs hidden md:block">
           <div className="relative">
             <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -172,6 +196,7 @@ export default function Topbar({
               onChange={(e) => handleSearchChange(e.target.value)}
               onFocus={() => searchQuery.trim() && setIsSearchOpen(true)}
               aria-label="Search workspace"
+              maxLength={100}
               placeholder="Search"
               autoComplete="off"
               className="w-full h-8 pl-9 pr-10 text-xs bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-950 placeholder:text-zinc-400 focus:bg-white focus:border-zinc-900 focus:outline-none transition-colors"
@@ -183,7 +208,11 @@ export default function Topbar({
 
           {isSearchOpen ? (
             <div className="absolute left-0 right-0 mt-1.5 bg-white border border-zinc-200 rounded-xl max-h-80 overflow-y-auto z-50 divide-y divide-zinc-100">
-              {searchResults.length === 0 ? (
+              {searchLoading || searchError || searchQuery.trim().length < 2 ? (
+                <div role="status" className="p-4 text-xs text-zinc-500 text-center">
+                  {searchLoading ? 'Searching…' : searchError ? 'Search unavailable. Try again.' : 'Type at least 2 characters.'}
+                </div>
+              ) : searchResults.length === 0 ? (
                 <div className="p-4 text-xs text-zinc-500 text-center">
                   No matching records found for &ldquo;<strong>{searchQuery}</strong>&rdquo;.
                 </div>
@@ -193,8 +222,7 @@ export default function Topbar({
                     key={item.id}
                     type="button"
                     onClick={() => {
-                      setIsSearchOpen(false)
-                      setSearchQuery('')
+                      handleSearchChange('')
                       if (item.to) navigate(item.to)
                     }}
                     className="w-full text-left px-3 py-2 hover:bg-zinc-50 flex items-center justify-between gap-2"
@@ -252,7 +280,7 @@ export default function Topbar({
           </button>
 
           {isNotifOpen ? (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white border border-zinc-200 rounded-xl z-50">
+            <div className="fixed top-14 right-4 mt-2 w-80 max-w-[calc(100vw-2rem)] sm:absolute sm:top-auto sm:right-0 sm:w-96 bg-white border border-zinc-200 rounded-xl z-50">
               <div className="px-3.5 py-2.5 border-b border-zinc-200 flex items-center justify-between">
                 <span className="text-xs font-semibold text-zinc-950">Notifications</span>
                 {onMarkAllRead && unreadCount > 0 ? (
@@ -273,6 +301,17 @@ export default function Topbar({
                     {soundEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
                     {soundEnabled ? 'On' : 'Off'}
                   </button>
+                </div>
+              ) : null}
+
+              {desktopAlerts ? (
+                <div className="flex items-center justify-between gap-3 border-b border-zinc-100 px-3.5 py-2">
+                  <button type="button" onClick={desktopAlerts.toggle} aria-pressed={desktopAlerts.enabled}
+                    disabled={!desktopAlerts.supported || desktopAlerts.permission === 'denied' || desktopAlerts.requesting}
+                    className="rounded-md px-2 py-1.5 text-[11px] font-medium text-zinc-700 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:text-zinc-400">
+                    {desktopAlerts.requesting ? 'Requesting permission…' : !desktopAlerts.supported ? 'Desktop Alerts Unavailable' : desktopAlerts.permission === 'denied' ? 'Desktop Alerts Blocked' : desktopAlerts.enabled ? 'Desktop Alerts On' : 'Enable Desktop Alerts'}
+                  </button>
+                  {desktopAlerts.permission === 'denied' ? <span className="text-[10px] text-zinc-500">Change browser permissions</span> : null}
                 </div>
               ) : null}
 

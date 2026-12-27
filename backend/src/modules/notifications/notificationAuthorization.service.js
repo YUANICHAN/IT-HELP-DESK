@@ -54,6 +54,7 @@ async function ticketAuthorization(record, auth, session) {
     const ticket = await Ticket.findOne({
       $and: [{ _id: record.aggregateId }, buildTicketAccessFilter(auth)],
     }).session(session);
+    if (ticket) await ticket.populate({ path: "requester", match: { organization: record.organization }, select: "displayName" });
     return ticket ? { allowed: true, resource: ticket } : { allowed: false, reason: "TICKET_ACCESS_REVOKED" };
   }
   const ticket = await Ticket.findOne({
@@ -61,6 +62,7 @@ async function ticketAuthorization(record, auth, session) {
     organization: record.organization,
   }).session(session);
   if (!ticket) return { allowed: false, reason: "RESOURCE_NOT_FOUND" };
+  await ticket.populate({ path: "requester", match: { organization: record.organization }, select: "displayName" });
   if (record.accessKind === "TICKET_INTERNAL") {
     return canViewInternal(auth, ticket)
       ? { allowed: true, resource: ticket }

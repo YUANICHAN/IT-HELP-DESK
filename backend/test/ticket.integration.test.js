@@ -490,13 +490,14 @@ test("first ticket workflow HTTP integration", async (context) => {
       assert.equal(await SlaCycle.countDocuments({ ticket: stored._id }), 1);
       assert.equal(await TicketEvent.countDocuments({ ticket: stored._id, type: "CREATED" }), 1);
       await processPendingOutboxEvents();
-      assert.equal(
-        await OutboxEvent.countDocuments({
-          aggregateId: stored._id,
-          status: { $in: ["DELIVERED", "SUPPRESSED"] },
-        }),
-        2,
-      );
+      const deliveries = await OutboxEvent.find({
+        aggregateId: stored._id,
+        status: { $in: ["DELIVERED", "SUPPRESSED"] },
+      }).select("recipient").lean();
+      // Creation reaches the requester, triage, and both unassigned-queue technicians.
+      const expectedRecipients = [employeeA.id, triageSupervisor.id, technicianA.id, technicianB.id];
+      assert.equal(deliveries.length, expectedRecipients.length);
+      assert.deepEqual(new Set(deliveries.map(delivery => delivery.recipient.toString())), new Set(expectedRecipients));
       assert.equal(await AuthenticationAudit.countDocuments({ ticket: stored._id, eventType: "TICKET_CREATED" }), 1);
     });
 

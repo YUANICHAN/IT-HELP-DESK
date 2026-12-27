@@ -29,6 +29,10 @@ export async function fetchTickets(query = {}, { signal } = {}) {
   return httpClient.get('/tickets', { query, signal })
 }
 
+export async function acknowledgeTicket(ticketId) {
+  return httpClient.patch(`/tickets/${encodeURIComponent(ticketId)}/acknowledge`, { body: {} })
+}
+
 export async function fetchQueue(query = {}, { signal } = {}) {
   return httpClient.get('/queue', { query, signal })
 }

@@ -3,17 +3,24 @@ import { AppError } from "../../shared/errors/app-error.js";
 import { clockNow } from "../../shared/time/clock.js";
 import { authorizeNotificationRecord } from "./notificationAuthorization.service.js";
 import { Notification } from "./notification.model.js";
+import { activeCriticalTickets, criticalTicketSummary } from "../tickets/criticalTicket.service.js";
 
 function notFound() {
   return new AppError(404, "NOTIFICATION_NOT_FOUND", "Notification was not found.");
 }
 
 function serializedNotification(notification, authorization) {
+  const ticket = notification.aggregateType === "TICKET" ? criticalTicketSummary(authorization.resource) : null;
   return {
     id: notification._id.toString(),
     eventType: notification.eventType,
     priority: authorization.resource?.priority || notification.metadata?.priority || null,
     title: notification.title,
+    ...(ticket ? {
+      urgency: ticket.urgency, reference: ticket.reference, ticketTitle: ticket.title,
+      requesterName: ticket.requesterName, primaryAssetTag: ticket.primaryAssetTag,
+      acknowledgedAt: ticket.acknowledgedAt, assignedTo: ticket.assignedTo,
+    } : {}),
     resource: {
       type: notification.aggregateType,
       id: notification.aggregateId.toString(),
@@ -41,7 +48,7 @@ async function permittedRows(authentication) {
 }
 
 export async function listNotifications(authentication, filters) {
-  const permitted = await permittedRows(authentication);
+  const [permitted, criticalTickets] = await Promise.all([permittedRows(authentication), activeCriticalTickets(authentication)]);
   const unreadTotal = permitted.filter(({ row }) => !row.readAt).length;
   const filtered = permitted.filter(({ row }) => (
     filters.state === "all" ||
@@ -59,6 +66,7 @@ export async function listNotifications(authentication, filters) {
       pages: Math.ceil(filtered.length / filters.limit),
     },
     unreadTotal,
+    criticalTickets,
   };
 }
 

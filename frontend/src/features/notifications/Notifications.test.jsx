@@ -18,6 +18,7 @@ const audio = { starts: [] }
 
 beforeEach(() => {
   audio.starts = []
+  sessionStorage.clear()
   localStorage.removeItem('deskcore:alert-sound:technician-1')
   vi.stubGlobal('AudioContext', class {
     state = 'running'
@@ -42,11 +43,12 @@ function renderFeed(route = '/technician/tickets', initial = [], role = 'TECHNIC
   const userId = role === 'EMPLOYEE' ? 'employee-1' : 'technician-1'
   const identity = authFixture({ user: { id: userId, role, departmentId: 'dept-1' } })
   identity.permissions = [{ id: 'support-1', capability: 'support', scope: { type: 'DEPARTMENT', departmentId: 'dept-1' } }]
-  const state = { notifications: initial.map((notification) => ({ ...notification })), reads: [], deletes: [], detailReads: [] }
+  const state = { notifications: initial.map((notification) => ({ ...notification })), criticalTickets: [], reads: [], deletes: [], detailReads: [], acknowledgements: [] }
   server.use(
     http.get('*/api/v1/auth/me', () => HttpResponse.json({ data: identity })),
     http.get('*/api/v1/notifications', () => HttpResponse.json({ data: {
       notifications: state.notifications,
+      criticalTickets: state.criticalTickets,
       unreadTotal: state.notifications.filter((notification) => !notification.readAt).length,
       pagination: { page: 1, pages: 1, total: state.notifications.length },
     } })),
@@ -66,6 +68,12 @@ function renderFeed(route = '/technician/tickets', initial = [], role = 'TECHNIC
       return HttpResponse.json({ data: { deleted: true } })
     }),
     http.get('*/api/v1/tickets', () => HttpResponse.json({ data: { tickets: [], pagination: { total: 0 } } })),
+    http.patch('*/api/v1/tickets/:id/acknowledge', ({ params }) => {
+      state.acknowledgements.push(params.id)
+      const ticket = state.criticalTickets.find(ticket => ticket.id === params.id)
+      state.criticalTickets = state.criticalTickets.filter(ticket => ticket.id !== params.id)
+      return HttpResponse.json({ data: { ticket: { ...ticket, acknowledgedAt: '2026-12-26T08:00:00Z', acknowledgedBy: userId } } })
+    }),
     http.get('*/api/v1/tickets/:id', ({ params }) => {
       state.detailReads.push(params.id)
       return HttpResponse.json({ data: { ticket: {
@@ -90,16 +98,32 @@ async function refresh(queryClient) {
 }
 
 describe('live notifications', () => {
+  it('labels the administrator critical action as View Ticket and opens the administrative record', async () => {
+    const { state, queryClient, user } = renderFeed('/admin/notifications', [], 'ADMINISTRATOR')
+    server.use(http.get('*/api/v1/admin/records/tickets/ticket-1', () => HttpResponse.json({ data: { record: {
+      id: 'ticket-1', reference: 'INC-1042', title: 'Critical network outage', status: 'NEW', type: 'INCIDENT',
+    } } })))
+    await baseline(queryClient)
+    state.criticalTickets = [{ id: 'ticket-1', urgency: 'CRITICAL', status: 'NEW', reference: 'INC-1042', title: 'Critical network outage' }]
+    await refresh(queryClient)
+    expect(screen.queryByRole('button', { name: 'Claim Ticket' })).not.toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'View Ticket' }))
+    expect(await screen.findByRole('heading', { name: 'INC-1042' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to Employees' })).toHaveAttribute('href', '/admin/employees')
+  })
+
   it('shows a critical popup and two-pulse sound once, then opens only the linked ticket and marks that alert read', async () => {
     const { state, queryClient, user } = renderFeed()
     await baseline(queryClient)
     await user.click(screen.getByRole('button', { name: 'Notifications' }))
     state.notifications = [{ ...opened }]
+    state.criticalTickets = [{ id: 'ticket-1', urgency: 'CRITICAL', status: 'NEW', reference: 'INC-1042', title: 'Critical network outage', requesterName: 'Alex Rivera', primaryAssetTag: 'AST-1', acknowledgedAt: null, assignedTo: null }]
     await refresh(queryClient)
     const popup = await screen.findByRole('alert')
     expect(within(popup).getByText('New ticket opened')).toBeInTheDocument()
     expect(within(popup).getByText('INC-1042 · Critical priority')).toBeInTheDocument()
-    expect(audio.starts).toEqual([0, 0.24])
+    await waitFor(() => expect(audio.starts).toEqual([0, 0.24]))
+    expect(screen.getByRole('region', { name: 'Unacknowledged critical tickets' })).toHaveTextContent('Chime 1/6')
     await refresh(queryClient)
     expect(screen.getAllByRole('alert')).toHaveLength(1)
     expect(audio.starts).toHaveLength(2)
@@ -118,9 +142,38 @@ describe('live notifications', () => {
     expect(sound).toHaveAttribute('aria-pressed', 'false')
     expect(localStorage.getItem('deskcore:alert-sound:technician-1')).toBe('off')
     state.notifications = [{ ...opened }]
+    state.criticalTickets = [{ id: 'ticket-1', urgency: 'CRITICAL', status: 'NEW', reference: 'INC-1042', title: 'Critical network outage', requesterName: 'Alex Rivera' }]
     await refresh(queryClient)
     expect(await screen.findByRole('alert')).toHaveTextContent('New ticket opened')
     expect(audio.starts).toHaveLength(0)
+    expect(screen.getByRole('region', { name: 'Unacknowledged critical tickets' })).toHaveTextContent('Sound muted')
+  })
+
+  it('keeps the banner across routes and acknowledges independently of notification read state', async () => {
+    const { state, queryClient, user } = renderFeed()
+    await baseline(queryClient)
+    state.criticalTickets = [{ id: 'ticket-1', urgency: 'CRITICAL', status: 'NEW', reference: 'INC-1042', title: 'Critical network outage', requesterName: 'Alex Rivera', primaryAssetTag: 'AST-1' }]
+    await refresh(queryClient)
+    const banner = await screen.findByRole('region', { name: 'Unacknowledged critical tickets' })
+    expect(banner).toHaveTextContent('AST-1')
+    await user.click(within(banner).getByRole('button', { name: 'Claim Ticket' }))
+    expect(await screen.findByRole('heading', { name: 'Details for ticket-1' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Unacknowledged critical tickets' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Acknowledge', exact: true }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Unacknowledged critical tickets' })).not.toBeInTheDocument())
+    expect(state.acknowledgements).toEqual(['ticket-1'])
+    expect(state.reads).toHaveLength(0)
+  })
+
+  it('restores a critical banner after a failed acknowledgement', async () => {
+    const { state, queryClient, user } = renderFeed()
+    await baseline(queryClient)
+    state.criticalTickets = [{ id: 'ticket-1', urgency: 'CRITICAL', status: 'NEW', reference: 'INC-1042', title: 'Critical network outage', requesterName: 'Alex Rivera' }]
+    await refresh(queryClient)
+    server.use(http.patch('*/api/v1/tickets/ticket-1/acknowledge', () => HttpResponse.json({ error: { code: 'ACK_FAILED', message: 'Acknowledgement failed.' } }, { status: 409 })))
+    await user.click(await screen.findByRole('button', { name: 'Acknowledge', exact: true }))
+    expect(await screen.findByText('Acknowledgement failed.')).toBeInTheDocument()
+    expect(await screen.findByRole('region', { name: 'Unacknowledged critical tickets' })).toHaveTextContent('INC-1042')
   })
 
   it('uses the API resource shape for bell and notification-page links without replaying old unread alerts', async () => {

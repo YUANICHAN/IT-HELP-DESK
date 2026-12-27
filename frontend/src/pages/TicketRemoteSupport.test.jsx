@@ -34,11 +34,12 @@ function renderTicket({ role = 'TECHNICIAN', status = 'OPEN' } = {}) {
 describe('ticket remote support', () => {
   it('posts the selected asset with CSRF, displays the iframe and removes it on close', async () => {
     const user = userEvent.setup()
-    const url = 'https://mesh.example.test/?login=synthetic-token&gotonode=desktop-2'
+    const nodeId = '$RqJ@bnMKfLOWVTiqEgMM3VXnoE$mnBByLgi73B7ag@hCGD5FhiaiwlIchDSpCkQ'
+    const url = `https://mesh.example.test/?viewmode=11&gotonode=${nodeId}&hide=15`
     server.use(http.post('*/api/v1/tickets/remote-ticket/remote-session', async ({ request }) => {
       expect(request.headers.get('X-CSRF-Token')).toBe('synthetic-csrf-token')
       expect(await request.json()).toEqual({ assetId: 'asset-2' })
-      return HttpResponse.json({ data: { url, assetId: 'asset-2', assetTag: 'IT-002', model: 'Desktop', expiresInSeconds: 300 } })
+      return HttpResponse.json({ data: { url, assetId: 'asset-2', assetTag: 'IT-002', model: 'Desktop', expiresInSeconds: null } })
     }))
     renderTicket()
     const buttons = await screen.findAllByRole('button', { name: 'Remote Support' })

@@ -1,4 +1,3 @@
-import crypto from "node:crypto";
 import mongoose from "mongoose";
 import { AppError } from "../../shared/errors/app-error.js";
 import { Asset } from "../assets/asset.model.js";
@@ -10,18 +9,9 @@ const BLOCKED_TICKET_STATUSES = ["CLOSED", "CANCELLED"];
 
 function getMeshConfig() {
   const url = process.env.MESHCENTRAL_URL?.trim();
-  const loginTokenKey = process.env.MESHCENTRAL_LOGIN_TOKEN_KEY?.trim();
-  const user = process.env.MESHCENTRAL_USER?.trim() || "user//admin123";
-  const ttlMinutes = Math.max(
-    1,
-    Math.min(60, Number.parseInt(process.env.MESHCENTRAL_TOKEN_TTL_MINUTES || "5", 10) || 5),
-  );
 
-  if (!url || !loginTokenKey) {
+  if (!url) {
     throw new AppError(503, "REMOTE_SUPPORT_UNAVAILABLE", "Remote support is not configured on this server.");
-  }
-  if (!/^[0-9a-f]+$/i.test(loginTokenKey) || loginTokenKey.length < 64 || loginTokenKey.length % 2 !== 0) {
-    throw new AppError(503, "REMOTE_SUPPORT_CONFIG_INVALID", "MESHCENTRAL_LOGIN_TOKEN_KEY must be the hex key printed by --logintokenkey.");
   }
 
   let sessionUrl;
@@ -33,20 +23,25 @@ function getMeshConfig() {
   }
   sessionUrl.search = "";
   sessionUrl.hash = "";
-  return { sessionUrl, loginTokenKey, user, ttlMinutes };
+  if (!sessionUrl.pathname.endsWith("/")) sessionUrl.pathname += "/";
+  return sessionUrl;
 }
 
-// Matches encodeCookie in the locally installed MeshCentral build: IV, tag, ciphertext.
-function encodeMeshLoginToken(payload, hexKey) {
-  const key = Buffer.from(hexKey, "hex");
-  const iv = crypto.randomBytes(12);
-  const cipher = crypto.createCipheriv("aes-256-gcm", key.subarray(0, 32), iv);
-  const body = { ...payload, time: Math.floor(Date.now() / 1000) };
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(body), "utf8"), cipher.final()]);
-  return Buffer.concat([iv, cipher.getAuthTag(), encrypted])
-    .toString("base64")
-    .replace(/\+/g, "@")
-    .replace(/\//g, "$");
+function meshNodeId(asset) {
+  let nodeId = typeof asset.meshNodeId === "string" ? asset.meshNodeId.trim() : "";
+  try {
+    // Accept a previously URL-encoded value once, without double-encoding it.
+    nodeId = decodeURIComponent(nodeId).replace(/^node\/[^/]*\//iu, "").trim();
+  } catch {
+    throw new AppError(422, "REMOTE_NODE_INVALID", `Asset ${asset.assetTag} has an invalid MeshCentral Node ID.`);
+  }
+  if (!nodeId) {
+    throw new AppError(422, "REMOTE_NODE_UNASSIGNED", `Asset ${asset.assetTag} does not have a MeshCentral Node ID assigned.`);
+  }
+  if (!/^[A-Za-z0-9@$._~-]+$/u.test(nodeId)) {
+    throw new AppError(422, "REMOTE_NODE_INVALID", `Asset ${asset.assetTag} has an invalid MeshCentral Node ID. Store the raw Node ID, not a URL.`);
+  }
+  return nodeId;
 }
 
 export async function createRemoteSupportSession({ authentication, ticketId, assetId }) {
@@ -88,19 +83,13 @@ export async function createRemoteSupportSession({ authentication, ticketId, ass
     organization: authentication.user.organizationId,
   }).select("assetTag model category meshNodeId status").lean();
   if (!asset) throw new AppError(404, "ASSET_NOT_FOUND", "Linked asset was not found.");
-  const nodeId = typeof asset.meshNodeId === "string"
-    ? asset.meshNodeId.trim().replace(/^node\/\//i, "")
-    : "";
-  if (!nodeId) {
-    throw new AppError(422, "REMOTE_NODE_UNASSIGNED", `Asset ${asset.assetTag} does not have a MeshCentral Node ID assigned.`);
-  }
-
-  const mesh = getMeshConfig();
-  const token = encodeMeshLoginToken({ u: mesh.user, a: 3, expire: mesh.ttlMinutes }, mesh.loginTokenKey);
-  mesh.sessionUrl.searchParams.set("login", token);
-  mesh.sessionUrl.searchParams.set("gotonode", nodeId);
-  mesh.sessionUrl.searchParams.set("viewmode", "11");
-  mesh.sessionUrl.searchParams.set("hide", "15");
+  const nodeId = meshNodeId(asset);
+  const sessionUrl = getMeshConfig();
+  // MeshCentral requires this order. Preserve its raw $/@ NodeID alphabet.
+  // Use the browser's MeshCentral login session, avoiding a token-login redirect
+  // that can discard the selected desktop target.
+  const target = encodeURIComponent(nodeId).replace(/%24/gu, "$").replace(/%40/gu, "@");
+  sessionUrl.search = `?viewmode=11&gotonode=${target}&hide=15`;
 
   const generatedAt = new Date().toISOString();
   console.info(JSON.stringify({
@@ -113,11 +102,11 @@ export async function createRemoteSupportSession({ authentication, ticketId, ass
     occurredAt: generatedAt,
   }));
   return {
-    url: mesh.sessionUrl.toString(),
+    url: sessionUrl.toString(),
     assetId: String(asset._id),
     assetTag: asset.assetTag,
     model: asset.model || asset.category,
-    expiresInSeconds: mesh.ttlMinutes * 60,
+    expiresInSeconds: null,
     generatedAt,
   };
 }

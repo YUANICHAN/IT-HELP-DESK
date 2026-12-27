@@ -302,6 +302,10 @@ export async function runTicketCommand({
         } else if (!triage) forbidden();
         if (assignee && !(await eligibleAssignee(ticket, assignee, session))) throw new AppError(422, "ASSIGNEE_UNAVAILABLE", "Assignee must be an active technician supporting the original department.");
         set.assignee = assignee;
+        if (assignee && ticket.urgency === "CRITICAL" && !ticket.acknowledgedAt) {
+          set.acknowledgedAt = now;
+          set.acknowledgedBy = auth.user.id;
+        }
         if (action === "claim" && ticket.status === "NEW") set.status = "OPEN";
         if (!assignee && ["IN_PROGRESS", "WAITING_REQUESTER", "WAITING_VENDOR"].includes(ticket.status)) {
           set.status = "OPEN";
